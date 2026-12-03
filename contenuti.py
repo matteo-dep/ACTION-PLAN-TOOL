@@ -599,10 +599,10 @@ def formatta(valore, colonna: str):
         return None
     if tipo == "si_no":
         s = str(valore).strip().lower()
-        if s in ("si", "sì", "yes", "y", "true", "vero", "1", "1.0", "x"):
-            return "Sì"
-        if s in ("no", "n", "false", "falso", "0", "0.0"):
-            return "No"
+        if s in VERI or s == "y":
+            return si_no(True)
+        if s in FALSI:
+            return si_no(False)
         return str(valore).strip()
     if tipo in ("num", "eur", "pct"):
         n = numero(valore)
@@ -627,13 +627,28 @@ def contestazioni(riga) -> str:
     if is_vuoto(valore):
         return ""
     testo = str(valore).strip()
-    if testo.lower() in ("no", "n", "nessuna", "none", "false", "0", "ne"):
+    if testo.lower() in FALSI + ("nessuna", "none"):
         return ""
     return testo
 
 
+# I questionari sloveni rispondono Da/Ne. Senza "da" fra i valori veri, ogni
+# flag di un Comune sloveno veniva letto come un no: adesione alla NAHV,
+# appalti congiunti, depuratori, vocazione al transito. Il piano usciva
+# completo e sbagliato, che e' il modo peggiore di sbagliare.
+VERI = ("si", "sì", "yes", "true", "vero", "1", "1.0", "x", "da")
+FALSI = ("no", "n", "false", "falso", "0", "0.0", "ne")
+
+
 def vero(valore) -> bool:
-    return str(valore).strip().lower() in ("si", "sì", "yes", "true", "vero", "1", "1.0", "x")
+    return str(valore).strip().lower() in VERI
+
+
+def si_no(acceso: bool, maiuscola=True) -> str:
+    """Il sì/no nella lingua dei contenuti: Sì/No in italiano, Da/Ne in sloveno."""
+    coppia = {"sl": ("Da", "Ne")}.get(lingue.LINGUA, ("Sì", "No"))
+    testo = coppia[0] if acceso else coppia[1]
+    return testo if maiuscola else testo.lower()
 
 
 def livello_maturita(score: int) -> str:
@@ -2798,6 +2813,9 @@ def _sezione_strumenti(riga, livello) -> str:
     Le schede sono nella Parte generale: qui resta la selezione, che dipende
     dagli ambiti di intervento emersi dai questionari e quindi dal Comune.
     """
+    if lingue.LINGUA != "it":
+        # vedi costruisci_parte_generale(): il catalogo e' italiano
+        return ""
     pertinenti = ambiti_pertinenti(riga)
     out = ["#### Strumenti di finanziamento pertinenti", "",
            tr("Gli strumenti selezionati in base agli ambiti di intervento emersi dall'analisi. Le schede di dettaglio, con requisiti e condizioni, sono riportate nella {a0}.").format(a0=TITOLO_GENERALE), ""]
@@ -3477,11 +3495,15 @@ TAPPE = [
 
 def sezione_tappe() -> str:
     """Le cinque tappe go/no-go, nella formulazione del documento di progetto."""
-    out = ["", "### Le tappe di verifica", "",
+    # Le voci di TAPPE si avvolgono qui e non alla definizione: la costante
+    # resta una tabella leggibile, e il titolo breve — che il migratore
+    # automatico non aveva preso perche' sotto i venticinque caratteri —
+    # entra comunque nel catalogo.
+    out = ["", "### " + tr("Le tappe di verifica"), "",
            tr("Il documento di progetto D.1.2.1 individua cinque punti di verifica sequenziali. Ciascuno condiziona il successivo: il finanziamento di una fase presuppone la chiusura della precedente."), "",
-           "| | Tappa | Condizione di chiusura |", "| --- | --- | --- |"]
+           tr("| | Tappa | Condizione di chiusura |"), "| --- | --- | --- |"]
     for codice, titolo, significato in TAPPE:
-        out.append(f"| {codice} | {titolo} | {significato} |")
+        out.append(f"| {codice} | {tr(titolo)} | {tr(significato)} |")
     out += ["",
             tr("Le prime quattro tappe ricadono entro la verifica intermedia definita nel capitolo sulla visione, sede in cui se ne accerta la chiusura."),
             ""]
@@ -3518,12 +3540,12 @@ OSTACOLI = [
 
 def sezione_ostacoli() -> str:
     """I punti critici ricorrenti e le relative misure di superamento."""
-    out = ["", "### Criticità ricorrenti lungo la filiera", "",
+    out = ["", "### " + tr("Criticità ricorrenti lungo la filiera"), "",
            tr("Sei criticità ricorrono con regolarità nei progetti a idrogeno. Nessuna di esse è insuperabile, ma ciascuna va affrontata nella fase appropriata: l'intervento tardivo ne aumenta sensibilmente il costo."), "",
            tr("| Anello della filiera | Criticità | Misura di superamento |"),
            "| --- | --- | --- |"]
     for anello, ostacolo, rimedio in OSTACOLI:
-        out.append(f"| {anello} | {ostacolo} | {rimedio} |")
+        out.append(f"| {tr(anello)} | {tr(ostacolo)} | {tr(rimedio)} |")
     out.append("")
     return "\n".join(out)
 
@@ -3811,7 +3833,7 @@ def _valore_scheda(riga, colonna, formato, unita):
         return ""
 
     if formato == "flag":
-        return "sì" if vero(grezzo) else "no"
+        return si_no(vero(grezzo), maiuscola=False)
     if formato == "testo":
         return str(grezzo).strip()
 
@@ -3914,7 +3936,12 @@ def costruisci_parte_generale() -> dict:
                      testo_da_template("5-premessa_it.md", {},
                                        TESTO_PREMESSA_PERCORSI)],
         "attuazione": [sezione_tappe(), sezione_ostacoli()],
-        "strumenti": [_schede_strumenti()],
+        # Il catalogo degli strumenti e' italiano: Conto Termico, PNRR, bandi
+        # regionali FVG. In un documento sloveno non e' testo da tradurre, e'
+        # il Paese sbagliato, e un ripiego sull'italiano darebbe a un Comune
+        # sloveno canali a cui non puo' accedere. Finche' non esiste il
+        # catalogo sloveno il capitolo non viene emesso.
+        "strumenti": [_schede_strumenti()] if lingue.LINGUA == "it" else [],
     }
 
     capitoli, n = [], 0
@@ -3923,7 +3950,7 @@ def costruisci_parte_generale() -> dict:
         if not pezzi:
             continue
         n += 1
-        capitoli.append((f"Capitolo {n}", titolo, "",
+        capitoli.append((f"{tr('Capitolo')} {n}", tr(titolo), "",
                          [normalizza_uscita(t) for t in pezzi]))
 
     # Nessun front matter: la copertina dice gia' che documento e', e una
@@ -4021,14 +4048,14 @@ def costruisci_capitoli(riga, livello, profilo, punteggi, profilo_file,
             continue
         if e_allegato:
             n_allegato += 1
-            occhiello = f"Allegato {chr(ord('A') + n_allegato - 1)}"
+            occhiello = f"{tr('Allegato')} {chr(ord('A') + n_allegato - 1)}"
         else:
             n_capitolo += 1
-            occhiello = f"Capitolo {n_capitolo}"
+            occhiello = f"{tr('Capitolo')} {n_capitolo}"
         # Nessun sottotitolo sulle divisorie: il nome del Comune sta in
         # copertina e in apertura della sintesi, e ripeterlo sulla prima
         # divisoria lo legava a un capitolo invece che al documento.
-        capitoli.append((occhiello, titolo, "", pezzi))
+        capitoli.append((occhiello, tr(titolo), "", pezzi))
 
     return capitoli
 
