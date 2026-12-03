@@ -12,6 +12,9 @@ import unicodedata
 
 import pandas as pd
 
+import lingue
+from lingue import tr
+
 import ateco as AT
 
 # =============================================================================
@@ -32,7 +35,7 @@ QUOTA_SECONDARIA = 0.80
 PUNTEGGIO_MINIMO = 0.0
 
 NOMI_PROFILO = {
-    "A": "Consumo - la domanda locale traina la transizione",
+    "A": tr("Consumo - la domanda locale traina la transizione"),
     "B": "Produzione - il territorio può generare idrogeno rinnovabile",
     "C": "Transito - il Comune si colloca su direttrici logistiche rilevanti",
 }
@@ -231,9 +234,13 @@ def colonna_di_servizio(colonna: str) -> bool:
 
 
 # Colonne di governance: escluse dalla tabella "Altri dati disponibili" perche'
-# entrano gia' nel testo. T12_FLAG_HYDROGEN_VALLEY arrivava dal 2.3, chiuso: la
-# colonna conserva i dati storici ma nessuna sezione la legge piu', perche' la
-# domanda 17 del 1.2 sulla NAHV copre lo stesso ruolo con copertura migliore.
+# entrano gia' nel testo, o perche' non le legge piu' nessuno e non devono
+# ricomparire da una porta di servizio.
+#   T12_FLAG_HYDROGEN_VALLEY arrivava dal 2.3, chiuso: la domanda 17 del 1.2
+#     sulla NAHV copre lo stesso ruolo con copertura migliore.
+#   T12_FLAG_PIANIFICAZIONE arrivava dalla domanda sul PAESC, tolta dal 1.2 il
+#     4 agosto 2026 in entrambe le lingue. Le due colonne conservano i dati
+#     storici dei Comuni che avevano risposto prima.
 FLAG_GOVERNANCE = ["T12_FLAG_PIANIFICAZIONE", "T12_FLAG_NAHV",
                    "T12_FLAG_JOINT_PROCUREMENT", "T12_FLAG_HYDROGEN_VALLEY"]
 
@@ -276,7 +283,7 @@ ETICHETTE = {
     "T22_FABBISOGNO_H2_TON_ANNO": "Fabbisogno H2 della flotta",
     "T22_FABBISOGNO_ELETTRICO_MWH_ANNO": "Fabbisogno elettrico equivalente",
     "T22_ENERGIA_ELETTROLISI_MWH_ANNO": "Energia richiesta dall'elettrolisi",
-    "T22_DELTA_TCO_EURO": "Differenziale di costo totale di possesso",
+    "T22_DELTA_TCO_EURO": tr("Differenziale di costo totale di possesso"),
     "T22_EMISSIONI_EVITATE_TCO2": "Emissioni evitate",
     "T12_FLAG_DEPURATORI": "Depuratori o impianti di trattamento rifiuti",
     "T25_AERAZIONE_KWH_ANNO": "Consumo per aerazione depuratori",
@@ -324,7 +331,7 @@ ETICHETTE = {
     "T26B_SUP_TETTI_M2": "Coperture impegnate",
     "T26B_SUP_CAPANNONI_M2": "Capannoni impegnati",
     "T27_TGM_CAMION": "Traffico giornaliero medio di mezzi pesanti",
-    "T27_DISTANZA_SNAM_KM": "Distanza dalla rete di trasporto gas",
+    "T27_DISTANZA_SNAM_KM": tr("Distanza dalla rete di trasporto gas"),
     "T27_SCORE_C1": "Punteggio flussi di traffico",
     "T27_SCORE_C2": "Punteggio infrastrutture",
     "T27_SCORE_C3": "Punteggio contesto",
@@ -338,7 +345,7 @@ ETICHETTE = {
     "T28_POTENZA_COMPRESSORE_KW": "Potenza di compressione",
     "T28_AREA_MINIMA_MQ": "Area minima richiesta",
     "T28_CAPEX_COMPLESSIVO_EURO": "Investimento complessivo",
-    "T28_BREAK_EVEN_EURO_KG": "Prezzo di pareggio alla pompa",
+    "T28_BREAK_EVEN_EURO_KG": tr("Prezzo di pareggio alla pompa"),
     "T28_ORIZZONTE": "Orizzonte temporale",
     "T28_QUOTA_FCEV_PERC": "Quota di veicoli a celle a combustibile",
     "T12_FLAG_HYDROGEN_VALLEY": "Hydrogen Valley già finanziata nell'area",
@@ -347,11 +354,11 @@ ETICHETTE = {
     "T25_PROGRAMMABILI_MW": "Fonti programmabili in esercizio",
     "T25_FLAG_EOLICO_IDONEO": "Aree con ventosità adeguata",
     "T25_FLAG_DISPACCIAMENTO": "Interesse ai mercati di dispacciamento",
-    "T27_FLAG_AFIR_GAP": "Colma un vuoto della rete AFIR",
+    "T27_FLAG_AFIR_GAP": tr("Colma un vuoto della rete AFIR"),
     "T27_FLAG_HUB_MERCI": "Hub merci o interporti entro 5 km",
     "T27_FLAG_SINERGIA_HTA": "Sinergia con distretti Hard-to-Abate",
     "T27_FLAG_ACCORDI_FILIERA": "Accordi di filiera già attivi",
-    "T27_FLAG_PUMS": "Idrogeno nella pianificazione della mobilità",
+    "T27_FLAG_PUMS": tr("Idrogeno nella pianificazione della mobilità"),
     "T12_FLAG_PIANIFICAZIONE": "Idrogeno negli strumenti di pianificazione",
     "T12_FLAG_NAHV": "Adesione alla North Adriatic Hydrogen Valley",
     "T12_FLAG_JOINT_PROCUREMENT": "Disponibilità ad appalti congiunti",
@@ -667,11 +674,25 @@ def slug(testo: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "_", s).strip("_")
 
 
+def nomi_md(filename: str) -> list:
+    """Il modello nella lingua corrente, e dietro di lui quello italiano.
+
+    I file si chiamano tutti <nome>_it.md. Per un'altra lingua si cerca prima
+    <nome>_sl.md: se non c'e' ancora si usa l'italiano, perche' un capitolo in
+    italiano dentro un documento sloveno e' un problema di traduzione, un
+    capitolo assente e' un problema di documento.
+    """
+    if lingue.LINGUA != "it" and filename.endswith("_it.md"):
+        return [filename[:-6] + f"_{lingue.LINGUA}.md", filename]
+    return [filename]
+
+
 def leggi_md(filename: str) -> str:
-    if os.path.exists(filename):
-        with open(filename, "r", encoding="utf-8") as f:
-            return ripulisci_md(f.read())
-    return f"> *[Contenuto non disponibile: manca il file `{filename}`]*"
+    for nome in nomi_md(filename):
+        if os.path.exists(nome):
+            with open(nome, "r", encoding="utf-8") as f:
+                return ripulisci_md(f.read())
+    return tr("> *[Contenuto non disponibile: manca il file `{a0}`]*").format(a0=filename)
 
 
 def ripulisci_md(testo: str) -> str:
@@ -739,14 +760,12 @@ def testo_profilo(profilo: str, punteggi: dict) -> str:
                 out.append(f"| {nomi[l]} | {formatta_numero(punteggi[l])} |")
         out.append("")
     if not profilo:
-        out.append("> Punteggi non disponibili: il profilo non è stato determinato.")
+        out.append(tr("> Punteggi non disponibili: il profilo non è stato determinato."))
         return "\n".join(out)
-    out.append(f"Il Comune ricade nel **profilo {profilo}**, con le seguenti vocazioni:")
+    out.append(tr("Il Comune ricade nel **profilo {a0}**, con le seguenti vocazioni:").format(a0=profilo))
     out += [f"- **{l}** - {NOMI_PROFILO[l]}" for l in profilo]
     if len(profilo) > 1:
-        out += ["", "La compresenza di più vocazioni indica un territorio in cui le azioni "
-                "vanno coordinate fra loro: la scala e la sequenza degli interventi contano "
-                "quanto la loro natura."]
+        out += ["", tr("La compresenza di più vocazioni indica un territorio in cui le azioni vanno coordinate fra loro: la scala e la sequenza degli interventi contano quanto la loro natura.")]
     return "\n".join(out)
 
 
@@ -754,8 +773,8 @@ QUESTIONARI_PERCORSO = {
     "A": ["il 2.1 (industria Hard-to-Abate)", "il 2.2 (flotte e TCO)",
           "il 2.4 (fabbisogno termico)"],
     "B": ["il 2.5 (aree e potenziale rinnovabile)",
-          "il 2.6 (dimensionamento della produzione)"],
-    "C": ["il 2.7 (vocazione al transito)", "il 2.8 (progetto della stazione)"],
+          tr("il 2.6 (dimensionamento della produzione)")],
+    "C": ["il 2.7 (vocazione al transito)", tr("il 2.8 (progetto della stazione)")],
 }
 
 
@@ -788,13 +807,10 @@ def intro_percorsi() -> str:
 
 
 def testo_passo2(riga, profilo: str = "") -> str:
-    out = []
-    out.append(testo_da_template("5-premessa_it.md", {}, TESTO_PREMESSA_PERCORSI))
-    out.append("")
-    out += ["# Sintesi dei risultati tecnici",
-            "I valori derivano dai questionari e dagli strumenti di calcolo del Toolkit "
-            "H2READY. I campi non compilati non compaiono nelle tabelle.", ""]
+    out = ["# Sintesi dei risultati tecnici",
+            tr("I valori derivano dai questionari e dagli strumenti di calcolo del Toolkit H2READY. I campi non compilati non compaiono nelle tabelle."), ""]
     conteggio = 0
+    emessi = 0
     vuoti = []
 
     for percorso in PERCORSI:
@@ -822,8 +838,12 @@ def testo_passo2(riga, profilo: str = "") -> str:
                 vuoti.append(percorso["codice"])
             continue
 
-        # ogni percorso è un capitolo a sé: comincia su pagina nuova
-        out.append("<<<PAGINA>>>")
+        # Ogni percorso comincia su pagina nuova, tranne il primo: la pagina e'
+        # gia' aperta dalla divisoria del capitolo, e l'intestazione di due
+        # righe che la precede lasciava un foglio quasi bianco.
+        if emessi:
+            out.append("<<<PAGINA>>>")
+        emessi += 1
         if commento:
             out += [commento, ""]
             # il commento È contenuto tecnico: conteggiarlo evita che il
@@ -838,18 +858,15 @@ def testo_passo2(riga, profilo: str = "") -> str:
     # --- percorsi aperti dal profilo ma privi di dati
     if vuoti:
         out.append("<<<PAGINA>>>")
-        out.append("## Percorsi aperti dal profilo ma non ancora documentati")
+        out.append(tr("## Percorsi aperti dal profilo ma non ancora documentati"))
         out.append("Il profilo strategico assegnato al Comune apre "
                    + elenco_percorsi(vuoti) +
-                   ", ma i questionari che li alimentano non risultano compilati. "
-                   "Le sezioni corrispondenti non sono state generate: un capitolo "
-                   "con il titolo e senza numeri non aiuterebbe a decidere.")
+                   tr(", ma i questionari che li alimentano non risultano compilati. Le sezioni corrispondenti non sono state generate: un capitolo con il titolo e senza numeri non aiuterebbe a decidere."))
         out.append("")
         out += [f"- **Percorso {c}** - {NOMI_PROFILO[c]}: da compilare "
                 f"{', '.join(QUESTIONARI_PERCORSO.get(c, []))}" for c in vuoti]
         out.append("")
-        out.append("È il primo adempimento del cronoprogramma: senza questi dati il "
-                   "piano d'azione resta dimensionato su una parte sola del territorio.")
+        out.append(tr("È il primo adempimento del cronoprogramma: senza questi dati il piano d'azione resta dimensionato su una parte sola del territorio."))
         out.append("")
 
     previste = {c for p in PERCORSI for _, cols in p["blocchi"] for c in cols}
@@ -864,8 +881,7 @@ def testo_passo2(riga, profilo: str = "") -> str:
         out.append("")
 
     if conteggio == 0:
-        out.append("> Nessun dato tecnico disponibile: verificare la compilazione dei "
-                   "questionari per questo Comune.")
+        out.append(tr("> Nessun dato tecnico disponibile: verificare la compilazione dei questionari per questo Comune."))
     return "\n".join(out)
 
 
@@ -952,94 +968,11 @@ def ripartisci_fabbisogno(aziende: list, totale_ton):
     return True
 
 
-TESTO_HTA_PREDEFINITO = """### Domanda industriale Hard-to-Abate (Tool 2.1)
+TESTO_HTA_PREDEFINITO = tr("### Domanda industriale Hard-to-Abate (Tool 2.1)\n\nLa transizione impone una gerarchia di intervento fondata sulla termodinamica: dove\nl'elettrificazione diretta è possibile, tramite pompe di calore, resistenze o\ninduzione, essa resta sempre la strada più efficiente. Esistono però comparti\ndefiniti **Hard-to-Abate** nei quali l'elettrificazione incontra limiti fisici o\nchimici insuperabili: settori in cui la molecola di idrogeno partecipa direttamente\nalla reazione, come la sintesi dell'ammoniaca o la riduzione diretta del minerale di\nferro, e processi che richiedono calore oltre gli 800 °C, come i forni fusori del\nvetro o la calcinazione del clinker.\n\nA questi limiti tecnici si somma un vincolo normativo. La direttiva **RED III**\nimpone che entro il 2030 almeno il 42% dell'idrogeno impiegato nell'industria\nprovenga da fonti rinnovabili di origine non biologica, quota che sale al 60% entro\nil 2035, e il meccanismo CBAM ne rafforza l'urgenza sul piano della competitività.\n")
 
-La transizione impone una gerarchia di intervento fondata sulla termodinamica: dove
-l'elettrificazione diretta è possibile, tramite pompe di calore, resistenze o
-induzione, essa resta sempre la strada più efficiente. Esistono però comparti
-definiti **Hard-to-Abate** nei quali l'elettrificazione incontra limiti fisici o
-chimici insuperabili: settori in cui la molecola di idrogeno partecipa direttamente
-alla reazione, come la sintesi dell'ammoniaca o la riduzione diretta del minerale di
-ferro, e processi che richiedono calore oltre gli 800 °C, come i forni fusori del
-vetro o la calcinazione del clinker.
+TESTO_OFFTAKE_PREDEFINITO = tr("#### Perché la domanda industriale conta più di ogni altra\n\nLa ragione per cui questa rilevazione apre il percorso non è il volume in sé, ma la\nsua natura. Un impianto di produzione di idrogeno ha costi quasi interamente fissi:\nuna volta costruito, produrre poco o produrre molto cambia poco la spesa, mentre\ncambia moltissimo il costo di ogni singolo chilogrammo. Ne consegue che la variabile\ndecisiva non è la capacità installata ma **la continuità della domanda**.\n\nUn'utenza industriale offre esattamente ciò che manca a tutte le altre: un consumo\nprevedibile, distribuito su tutto l'anno, indipendente dalla stagione e dalle\nvacanze scolastiche. È per questo che i modelli di business dell'idrogeno ruotano\nattorno al contratto di acquisto pluriennale, il cosiddetto **off-take**: senza un\nvolume impegnato per almeno dieci anni nessun istituto finanzia un elettrolizzatore,\ne la Strategia Nazionale individua proprio nella creazione di una domanda vincolata\nla prima delle azioni necessarie a far partire la filiera.\n\nPer l'amministrazione questo si traduce in un compito preciso e diverso da quello\nche ci si aspetterebbe: non costruire un impianto, ma **mettere attorno a un tavolo\ngli utilizzatori prima che l'impianto esista**, e far sì che l'impegno reciproco\npreceda l'investimento.\n\n#### Il costo che non compete al Comune\n\nConvertire un processo industriale all'idrogeno non significa cambiare fornitore di\ncombustibile: significa sostituire bruciatori, tubazioni, valvole, sistemi di\nregolazione e talvolta l'intero forno, con investimenti che nei comparti energivori\nsi misurano in milioni di euro e con fermi impianto che valgono quanto i lavori.\n\n**Questo costo è dell'impresa, non del Comune**, e nessuna amministrazione può né\ndeve accollarselo. Ma va conosciuto, per tre ragioni. La prima è che determina i\ntempi reali: un'azienda cambia il forno quando il forno arriva a fine vita, non\nquando arriva l'idrogeno, e le finestre di sostituzione si aprono ogni dieci o\nquindici anni. La seconda è che spiega perché un'impresa possa dichiararsi\ninteressata e poi non firmare: l'interesse è sul vettore, l'ostacolo è sulla\nmacchina. La terza è che indica dove il sostegno pubblico serve davvero — non tanto\nsul capitale dell'elettrolizzatore quanto sulla conversione degli impianti\nutilizzatori e sul differenziale di costo del combustibile, che sono le due voci su\ncui la Strategia Nazionale chiede misure dedicate.\n\nIl compito del Comune resta quindi quello di conoscere il ciclo di vita degli\nimpianti delle aziende del proprio territorio, e di far coincidere la disponibilità\ndi idrogeno con le finestre in cui quegli impianti vanno comunque rinnovati.\n")
 
-A questi limiti tecnici si somma un vincolo normativo. La direttiva **RED III**
-impone che entro il 2030 almeno il 42% dell'idrogeno impiegato nell'industria
-provenga da fonti rinnovabili di origine non biologica, quota che sale al 60% entro
-il 2035, e il meccanismo CBAM ne rafforza l'urgenza sul piano della competitività.
-"""
-
-TESTO_OFFTAKE_PREDEFINITO = """#### Perché la domanda industriale conta più di ogni altra
-
-La ragione per cui questa rilevazione apre il percorso non è il volume in sé, ma la
-sua natura. Un impianto di produzione di idrogeno ha costi quasi interamente fissi:
-una volta costruito, produrre poco o produrre molto cambia poco la spesa, mentre
-cambia moltissimo il costo di ogni singolo chilogrammo. Ne consegue che la variabile
-decisiva non è la capacità installata ma **la continuità della domanda**.
-
-Un'utenza industriale offre esattamente ciò che manca a tutte le altre: un consumo
-prevedibile, distribuito su tutto l'anno, indipendente dalla stagione e dalle
-vacanze scolastiche. È per questo che i modelli di business dell'idrogeno ruotano
-attorno al contratto di acquisto pluriennale, il cosiddetto **off-take**: senza un
-volume impegnato per almeno dieci anni nessun istituto finanzia un elettrolizzatore,
-e la Strategia Nazionale individua proprio nella creazione di una domanda vincolata
-la prima delle azioni necessarie a far partire la filiera.
-
-Per l'amministrazione questo si traduce in un compito preciso e diverso da quello
-che ci si aspetterebbe: non costruire un impianto, ma **mettere attorno a un tavolo
-gli utilizzatori prima che l'impianto esista**, e far sì che l'impegno reciproco
-preceda l'investimento.
-
-#### Il costo che non compete al Comune
-
-Convertire un processo industriale all'idrogeno non significa cambiare fornitore di
-combustibile: significa sostituire bruciatori, tubazioni, valvole, sistemi di
-regolazione e talvolta l'intero forno, con investimenti che nei comparti energivori
-si misurano in milioni di euro e con fermi impianto che valgono quanto i lavori.
-
-**Questo costo è dell'impresa, non del Comune**, e nessuna amministrazione può né
-deve accollarselo. Ma va conosciuto, per tre ragioni. La prima è che determina i
-tempi reali: un'azienda cambia il forno quando il forno arriva a fine vita, non
-quando arriva l'idrogeno, e le finestre di sostituzione si aprono ogni dieci o
-quindici anni. La seconda è che spiega perché un'impresa possa dichiararsi
-interessata e poi non firmare: l'interesse è sul vettore, l'ostacolo è sulla
-macchina. La terza è che indica dove il sostegno pubblico serve davvero — non tanto
-sul capitale dell'elettrolizzatore quanto sulla conversione degli impianti
-utilizzatori e sul differenziale di costo del combustibile, che sono le due voci su
-cui la Strategia Nazionale chiede misure dedicate.
-
-Il compito del Comune resta quindi quello di conoscere il ciclo di vita degli
-impianti delle aziende del proprio territorio, e di far coincidere la disponibilità
-di idrogeno con le finestre in cui quegli impianti vanno comunque rinnovati.
-"""
-
-TESTO_REALITY_CHECK_PREDEFINITO = """#### Che cosa significa produrre questa quantità
-
-Tradurre le tonnellate di idrogeno in energia elettrica e in suolo serve a fissare
-l'ordine di grandezza dell'impegno richiesto al territorio, prima ancora di
-discutere di tecnologie e di costi.
-
-| Grandezza | Valore |
-| --- | --- |
-| Idrogeno richiesto dall'industria | {h2_ton} t/anno |
-| Energia elettrica necessaria | {mwh} MWh/anno ({gwh} GWh/anno) |
-| Potenza fotovoltaica equivalente | {mwp} MWp |
-| Superficie a terra occupata | {ettari} ettari, pari a circa {campi} campi da calcio |
-
-> Calcolo condotto con un consumo specifico di elettrolisi di {kwh_kg} kWh per kg di
-> idrogeno, una producibilità fotovoltaica di {resa} kWh per kWp installato e
-> un'occupazione di {ha_mwp} ettari per MWp a terra.
-
-> **Il confronto è su base annua, non oraria.** La potenza fotovoltaica indicata è
-> quella che in un anno produce l'energia richiesta dall'elettrolizzatore, ma le due
-> curve non coincidono nel tempo: il sole produce di giorno e d'estate, l'impianto
-> consuma secondo il profilo dell'utenza. Per trasformare questo ordine di grandezza
-> in un impianto reale servono accumulo, prelievo dalla rete o una taglia maggiore —
-> ed è precisamente ciò che il tool 2.6 calcola ora per ora. Il numero qui sopra
-> dice quanto territorio serve, non come si fa funzionare l'impianto.
-
-{giudizio_suolo}
-"""
+TESTO_REALITY_CHECK_PREDEFINITO = tr("#### Che cosa significa produrre questa quantità\n\nTradurre le tonnellate di idrogeno in energia elettrica e in suolo serve a fissare\nl'ordine di grandezza dell'impegno richiesto al territorio, prima ancora di\ndiscutere di tecnologie e di costi.\n\n| Grandezza | Valore |\n| --- | --- |\n| Idrogeno richiesto dall'industria | {h2_ton} t/anno |\n| Energia elettrica necessaria | {mwh} MWh/anno ({gwh} GWh/anno) |\n| Potenza fotovoltaica equivalente | {mwp} MWp |\n| Superficie a terra occupata | {ettari} ettari, pari a circa {campi} campi da calcio |\n\n> Calcolo condotto con un consumo specifico di elettrolisi di {kwh_kg} kWh per kg di\n> idrogeno, una producibilità fotovoltaica di {resa} kWh per kWp installato e\n> un'occupazione di {ha_mwp} ettari per MWp a terra.\n\n> **Il confronto è su base annua, non oraria.** La potenza fotovoltaica indicata è\n> quella che in un anno produce l'energia richiesta dall'elettrolizzatore, ma le due\n> curve non coincidono nel tempo: il sole produce di giorno e d'estate, l'impianto\n> consuma secondo il profilo dell'utenza. Per trasformare questo ordine di grandezza\n> in un impianto reale servono accumulo, prelievo dalla rete o una taglia maggiore —\n> ed è precisamente ciò che il tool 2.6 calcola ora per ora. Il numero qui sopra\n> dice quanto territorio serve, non come si fa funzionare l'impianto.\n\n{giudizio_suolo}\n")
 
 
 def aziende_da_classificare(aziende: list) -> list:
@@ -1083,31 +1016,15 @@ def sezione_hta(riga) -> str:
         # resta vuoto se il questionario non e' mai arrivato.
         svolto = not is_vuoto(riga.get("T21_N_AZIENDE_IDONEE"))
         if svolto:
-            out.append("Lo screening del tessuto industriale locale non ha rilevato "
-                       "impianti classificabili nei settori prioritari Hard-to-Abate. Sul "
-                       "territorio comunale non sussiste quindi una domanda industriale "
-                       "diretta capace di giustificare da sola un'infrastruttura dedicata: "
-                       "la strategia va orientata all'elettrificazione delle utenze "
-                       "termiche a bassa e media temperatura e all'efficienza energetica, "
-                       "riservando l'idrogeno agli altri percorsi.")
+            out.append(tr("Lo screening del tessuto industriale locale non ha rilevato impianti classificabili nei settori prioritari Hard-to-Abate. Sul territorio comunale non sussiste quindi una domanda industriale diretta capace di giustificare da sola un'infrastruttura dedicata: la strategia va orientata all'elettrificazione delle utenze termiche a bassa e media temperatura e all'efficienza energetica, riservando l'idrogeno agli altri percorsi."))
         else:
-            out.append("Il questionario 2.1 non risulta compilato per questo Comune: lo "
-                       "screening del tessuto industriale non è stato svolto. **Non si "
-                       "può quindi affermare né che esista né che manchi** una domanda "
-                       "industriale sul territorio. È la prima verifica da fare, perché la "
-                       "domanda di processo è l'unica componente continua su tutto l'anno "
-                       "e quindi quella che determina la sostenibilità di qualunque "
-                       "impianto.")
+            out.append(tr("Il questionario 2.1 non risulta compilato per questo Comune: lo screening del tessuto industriale non è stato svolto. **Non si può quindi affermare né che esista né che manchi** una domanda industriale sul territorio. È la prima verifica da fare, perché la domanda di processo è l'unica componente continua su tutto l'anno e quindi quella che determina la sostenibilità di qualunque impianto."))
         return "\n".join(out)
 
     stimato = ripartisci_fabbisogno(aziende, ind)
 
     if aziende:
-        out.append(f"Lo screening ha individuato "
-                   f"{'una sola azienda idonea' if len(aziende) == 1 else str(len(aziende)) + ' aziende idonee'} "
-                   "sul territorio comunale. Per ciascuna, il codice ATECO determina il "
-                   "processo produttivo e quindi se l'impiego di idrogeno sia "
-                   "tecnicamente fondato o meno.")
+        out.append(tr("Lo screening ha individuato {a0} sul territorio comunale. Per ciascuna, il codice ATECO determina il processo produttivo e quindi se l'impiego di idrogeno sia tecnicamente fondato o meno.").format(a0='una sola azienda idonea' if len(aziende) == 1 else str(len(aziende)) + ' aziende idonee'))
         out.append("")
         out += ["| Azienda | ATECO | Processo | Valutazione | Fabbisogno |",
                 "| --- | --- | --- | --- | --- |"]
@@ -1129,11 +1046,7 @@ def sezione_hta(riga) -> str:
         out.append("")
 
         if stimato:
-            out.append("> I valori contrassegnati con l'asterisco sono una ripartizione "
-                       "indicativa del fabbisogno complessivo fra le aziende individuate, "
-                       "pesata sull'intensità di idrogeno tipica di ciascun settore. Non "
-                       "sostituiscono la rilevazione puntuale presso le singole imprese, "
-                       "che resta il passo successivo.")
+            out.append(tr("> I valori contrassegnati con l'asterisco sono una ripartizione indicativa del fabbisogno complessivo fra le aziende individuate, pesata sull'intensità di idrogeno tipica di ciascun settore. Non sostituiscono la rilevazione puntuale presso le singole imprese, che resta il passo successivo."))
             out.append("")
 
         # --- avvertenza sulle aziende senza codice ATECO utilizzabile
@@ -1141,22 +1054,15 @@ def sezione_hta(riga) -> str:
         if da_classificare:
             tutte = len(da_classificare) == len(aziende)
             quali = ", ".join(a["nome"] for a in da_classificare if a.get("nome"))
-            out.append("> **Dato da verificare prima di ogni uso.** "
-                       + ("Nessuna delle aziende individuate ha un codice ATECO "
-                          "classificabile"
+            out.append(tr("> **Dato da verificare prima di ogni uso.** ")
+                       + (tr("Nessuna delle aziende individuate ha un codice ATECO classificabile")
                           if tutte else
-                          f"Per {len(da_classificare)} delle {len(aziende)} aziende "
-                          "individuate il codice ATECO non è classificabile")
+                          tr("Per {a0} delle {a1} aziende individuate il codice ATECO non è classificabile").format(a0=len(da_classificare), a1=len(aziende)))
                        + (f" ({quali})" if quali else "")
-                       + ": il processo produttivo non è determinato e quindi non è "
-                       "accertato che l'idrogeno sia tecnicamente necessario. "
-                       + ("Tutte le grandezze che seguono - energia, suolo, "
-                          "investimento, soglia di sostenibilità - discendono da "
-                          "questo fabbisogno e vanno lette come ipotesi di lavoro, "
-                          "non come risultato dell'analisi. "
+                       + tr(": il processo produttivo non è determinato e quindi non è accertato che l'idrogeno sia tecnicamente necessario. ")
+                       + (tr("Tutte le grandezze che seguono - energia, suolo, investimento, soglia di sostenibilità - discendono da questo fabbisogno e vanno lette come ipotesi di lavoro, non come risultato dell'analisi. ")
                           if tutte else "")
-                       + "La verifica dei codici presso le imprese è il primo "
-                       "adempimento del cronoprogramma.")
+                       + tr("La verifica dei codici presso le imprese è il primo adempimento del cronoprogramma."))
             out.append("")
 
         # legenda dei verdetti effettivamente comparsi
@@ -1186,27 +1092,13 @@ def sezione_hta(riga) -> str:
         if idonee:
             quota = ettari * 10000 / idonee * 100
             if quota > 100:
-                giudizio = (f"La superficie necessaria eccede le aree idonee censite sul "
-                            f"territorio comunale: il fabbisogno industriale **non è "
-                            f"copribile con la sola produzione locale a terra**. La "
-                            "strategia dovrà combinare generazione su coperture e aree "
-                            "dismesse con l'approvvigionamento da reti sovracomunali.")
+                giudizio = (tr("La superficie necessaria eccede le aree idonee censite sul territorio comunale: il fabbisogno industriale **non è copribile con la sola produzione locale a terra**. La strategia dovrà combinare generazione su coperture e aree dismesse con l'approvvigionamento da reti sovracomunali."))
             elif quota > 30:
-                giudizio = (f"L'impianto occuperebbe circa il {decimale(quota)}% "
-                            "delle aree idonee censite: una quota rilevante, che impone "
-                            "di valutare il consumo di suolo rispetto agli altri usi "
-                            "possibili prima di procedere.")
+                giudizio = (tr("L'impianto occuperebbe circa il {a0}% delle aree idonee censite: una quota rilevante, che impone di valutare il consumo di suolo rispetto agli altri usi possibili prima di procedere.").format(a0=decimale(quota)))
             else:
-                giudizio = (f"L'impianto occuperebbe circa il {decimale(quota)}% "
-                            "delle aree idonee censite: il territorio dispone del margine "
-                            "necessario, e la scelta si sposta sulla qualità delle aree "
-                            "più che sulla loro estensione.")
+                giudizio = (tr("L'impianto occuperebbe circa il {a0}% delle aree idonee censite: il territorio dispone del margine necessario, e la scelta si sposta sulla qualità delle aree più che sulla loro estensione.").format(a0=decimale(quota)))
         else:
-            giudizio = ("L'estensione richiesta mostra che difficilmente il fabbisogno "
-                        "industriale sarà coperto dalla sola produzione locale a terra: "
-                        "la pianificazione dovrà combinare generazione su coperture e "
-                        "aree dismesse con l'approvvigionamento da reti sovracomunali, "
-                        "in particolare il SoutH2 Corridor e le dorsali di trasporto.")
+            giudizio = (tr("L'estensione richiesta mostra che difficilmente il fabbisogno industriale sarà coperto dalla sola produzione locale a terra: la pianificazione dovrà combinare generazione su coperture e aree dismesse con l'approvvigionamento da reti sovracomunali, in particolare il SoutH2 Corridor e le dorsali di trasporto."))
 
         valori = {
             "h2_ton": formatta_numero(ind),
@@ -1227,26 +1119,7 @@ def sezione_hta(riga) -> str:
 
 
 
-TESTO_FLOTTE_PREDEFINITO = """### Flotte e mobilità (Tool 2.2)
-
-Nel trasporto la gerarchia di intervento è la stessa dell'industria, ma i confini
-sono più netti. Per i mezzi leggeri e per le percorrenze urbane la batteria è oggi
-più efficiente, più economica e più matura: l'idrogeno vi sarebbe uno spreco di
-energia primaria, perché per ogni kilowattora impiegato alla ruota ne servono circa
-tre alla produzione con una cella a combustibile, e fino a cinque o sei se la
-molecola viene bruciata in un motore a combustione interna. È una differenza che
-conta nella scelta della tecnologia di bordo, non nel confronto con la batteria:
-anche nell'ipotesi migliore il divario con l'elettrico diretto resta di un fattore
-tre. Il vantaggio dell'idrogeno emerge dove la batteria incontra
-limiti fisici — autonomie elevate senza soste lunghe, carichi utili che il peso
-delle celle eroderebbe, mezzi in servizio continuo su più turni, temperature rigide
-che riducono la capacità disponibile.
-
-La valutazione che segue si fonda sul costo totale di possesso, che considera
-insieme l'acquisto del mezzo, il carburante, la manutenzione e il valore residuo:
-è il solo criterio che permette di confrontare tecnologie con costi iniziali e
-costi di esercizio tanto diversi.
-"""
+TESTO_FLOTTE_PREDEFINITO = tr("### Flotte e mobilità (Tool 2.2)\n\nNel trasporto la gerarchia di intervento è la stessa dell'industria, ma i confini\nsono più netti. Per i mezzi leggeri e per le percorrenze urbane la batteria è oggi\npiù efficiente, più economica e più matura: l'idrogeno vi sarebbe uno spreco di\nenergia primaria, perché per ogni kilowattora impiegato alla ruota ne servono circa\ntre alla produzione con una cella a combustibile, e fino a cinque o sei se la\nmolecola viene bruciata in un motore a combustione interna. È una differenza che\nconta nella scelta della tecnologia di bordo, non nel confronto con la batteria:\nanche nell'ipotesi migliore il divario con l'elettrico diretto resta di un fattore\ntre. Il vantaggio dell'idrogeno emerge dove la batteria incontra\nlimiti fisici — autonomie elevate senza soste lunghe, carichi utili che il peso\ndelle celle eroderebbe, mezzi in servizio continuo su più turni, temperature rigide\nche riducono la capacità disponibile.\n\nLa valutazione che segue si fonda sul costo totale di possesso, che considera\ninsieme l'acquisto del mezzo, il carburante, la manutenzione e il valore residuo:\nè il solo criterio che permette di confrontare tecnologie con costi iniziali e\ncosti di esercizio tanto diversi.\n")
 
 
 def sezione_flotte(riga) -> str:
@@ -1286,66 +1159,22 @@ def sezione_flotte(riga) -> str:
         out.append("#### Sostenibilità del rifornimento")
         bus_eq = kg_giorno / CONSUMO_BUS_KG_GIORNO
         if fabbisogno >= SOGLIA_MASSA_CRITICA_TON:
-            out.append(f"Con {formatta_numero(kg_giorno)} kg al giorno — l'equivalente di "
-                       f"circa {circa(bus_eq, 1)} autobus urbani in servizio — la "
-                       "flotta raggiunge la scala che rende sostenibile **un impianto di "
-                       "rifornimento presso il proprio deposito**. È la configurazione più "
-                       "favorevole: i mezzi rientrano ogni sera, il rifornimento avviene in "
-                       "orario notturno e la domanda è interamente sotto il controllo "
-                       "dell'amministrazione, il che elimina il rischio di mercato che "
-                       "grava su qualunque stazione aperta al pubblico.")
+            out.append(tr("Con {a0} kg al giorno — l'equivalente di circa {a1} autobus urbani in servizio — la flotta raggiunge la scala che rende sostenibile **un impianto di rifornimento presso il proprio deposito**. È la configurazione più favorevole: i mezzi rientrano ogni sera, il rifornimento avviene in orario notturno e la domanda è interamente sotto il controllo dell'amministrazione, il che elimina il rischio di mercato che grava su qualunque stazione aperta al pubblico.").format(a0=formatta_numero(kg_giorno), a1=circa(bus_eq, 1)))
         elif fabbisogno >= SOGLIA_MOBILITA_AUTONOMA_TON:
-            out.append(f"Con {formatta_numero(kg_giorno)} kg al giorno la flotta supera la "
-                       f"soglia tecnica di {formatta_numero(SOGLIA_MOBILITA_AUTONOMA_TON)} "
-                       "t/anno, sotto la quale una stazione non ammortizza i costi fissi di "
-                       "compressione e preraffreddamento. Resta però **al di sotto della "
-                       f"scala di {circa(SOGLIA_MASSA_CRITICA_TON)} t/anno** — "
-                       "l'equivalente di una decina di mezzi pesanti — che i modelli di "
-                       "business individuano come punto di pareggio per un impianto "
-                       "dedicato al solo deposito comunale. L'infrastruttura è quindi "
-                       "tecnicamente possibile ma economicamente fragile se resta isolata: "
-                       "conviene dimensionarla per servire anche utenze esterne, oppure "
-                       "condividerla con Comuni limitrofi e operatori privati.")
+            out.append(tr("Con {a0} kg al giorno la flotta supera la soglia tecnica di {a1} t/anno, sotto la quale una stazione non ammortizza i costi fissi di compressione e preraffreddamento. Resta però **al di sotto della scala di {a2} t/anno** — l'equivalente di una decina di mezzi pesanti — che i modelli di business individuano come punto di pareggio per un impianto dedicato al solo deposito comunale. L'infrastruttura è quindi tecnicamente possibile ma economicamente fragile se resta isolata: conviene dimensionarla per servire anche utenze esterne, oppure condividerla con Comuni limitrofi e operatori privati.").format(a0=formatta_numero(kg_giorno), a1=formatta_numero(SOGLIA_MOBILITA_AUTONOMA_TON), a2=circa(SOGLIA_MASSA_CRITICA_TON)))
         elif fabbisogno >= SOGLIA_MOBILITA_MINIMA_TON:
-            out.append(f"Con {formatta_numero(kg_giorno)} kg al giorno la flotta si colloca "
-                       "**sotto la soglia di una stazione dedicata**, pur restando sopra il "
-                       "minimo operativo. È la situazione tipica di chi avvia una flotta "
-                       "sperimentale di due o tre mezzi. Le strade praticabili sono due: "
-                       "aggregare la domanda con quella di Comuni vicini o di operatori "
-                       "privati fino a raggiungere la massa critica, oppure rifornirsi "
-                       "presso stazioni pubbliche esistenti lungo le direttrici TEN-T, "
-                       "verificando che la distanza sia compatibile con le percorrenze "
-                       "quotidiane dei mezzi.")
+            out.append(tr("Con {a0} kg al giorno la flotta si colloca **sotto la soglia di una stazione dedicata**, pur restando sopra il minimo operativo. È la situazione tipica di chi avvia una flotta sperimentale di due o tre mezzi. Le strade praticabili sono due: aggregare la domanda con quella di Comuni vicini o di operatori privati fino a raggiungere la massa critica, oppure rifornirsi presso stazioni pubbliche esistenti lungo le direttrici TEN-T, verificando che la distanza sia compatibile con le percorrenze quotidiane dei mezzi.").format(a0=formatta_numero(kg_giorno)))
         else:
-            out.append(f"Con {formatta_numero(kg_giorno)} kg al giorno il fabbisogno "
-                       "comunale resta **inferiore al consumo di un solo autobus di linea**, "
-                       f"che si attesta attorno ai {formatta_numero(CONSUMO_BUS_KG_GIORNO)} kg "
-                       "al giorno. Progettare un'infrastruttura fissa per rifornire meno di "
-                       "un mezzo sarebbe un paradosso economico. La conversione resta "
-                       "praticabile solo in forma dimostrativa, con approvvigionamento "
-                       "tramite carro bombolaio o stazione mobile: soluzioni che riducono "
-                       "l'investimento iniziale a una frazione di quello di un impianto "
-                       "fisso, al prezzo di un costo per chilogrammo più alto.")
+            out.append(tr("Con {a0} kg al giorno il fabbisogno comunale resta **inferiore al consumo di un solo autobus di linea**, che si attesta attorno ai {a1} kg al giorno. Progettare un'infrastruttura fissa per rifornire meno di un mezzo sarebbe un paradosso economico. La conversione resta praticabile solo in forma dimostrativa, con approvvigionamento tramite carro bombolaio o stazione mobile: soluzioni che riducono l'investimento iniziale a una frazione di quello di un impianto fisso, al prezzo di un costo per chilogrammo più alto.").format(a0=formatta_numero(kg_giorno), a1=formatta_numero(CONSUMO_BUS_KG_GIORNO)))
         out.append("")
 
     # --- alternativa elettrica
     if not is_vuoto(bev):
         out.append("#### Confronto con l'alternativa elettrica")
         if vero(bev):
-            frase = ("Per una parte dei mezzi analizzati **l'alternativa a batteria risulta "
-                     "praticabile**. Dove la batteria arriva conviene usarla: l'efficienza dalla "
-                     "presa alla ruota è circa tre volte superiore. L'idrogeno va quindi "
-                     "riservato ai segmenti in cui la batteria non basta, perché "
-                     "destinare risorse pubbliche a convertire mezzi che potrebbero "
-                     "essere elettrici peggiora sia il bilancio economico sia quello "
-                     "energetico.")
+            frase = (tr("Per una parte dei mezzi analizzati **l'alternativa a batteria risulta praticabile**. Dove la batteria arriva conviene usarla: l'efficienza dalla presa alla ruota è circa tre volte superiore. L'idrogeno va quindi riservato ai segmenti in cui la batteria non basta, perché destinare risorse pubbliche a convertire mezzi che potrebbero essere elettrici peggiora sia il bilancio economico sia quello energetico."))
         else:
-            frase = ("Sui mezzi analizzati **l'alternativa a batteria non risulta "
-                     "praticabile**, per autonomia richiesta, carichi o continuità di "
-                     "servizio. L'idrogeno resta l'unica opzione a zero emissioni allo "
-                     "scarico per questo segmento, il che rafforza la solidità del caso "
-                     "d'uso: non si sta scegliendo fra due strade, se ne sta percorrendo "
-                     "l'unica disponibile.")
+            frase = (tr("Sui mezzi analizzati **l'alternativa a batteria non risulta praticabile**, per autonomia richiesta, carichi o continuità di servizio. L'idrogeno resta l'unica opzione a zero emissioni allo scarico per questo segmento, il che rafforza la solidità del caso d'uso: non si sta scegliendo fra due strade, se ne sta percorrendo l'unica disponibile."))
         out += [frase, ""]
 
     # --- confronto energetico
@@ -1361,31 +1190,11 @@ def sezione_flotte(riga) -> str:
         if rapporto and rapporto > 1.2:
             extra_mwh = elettrolisi - elettrico
             mwp_extra = extra_mwh * 1000 / RESA_PV_KWH_KWP / 1000
-            out.append(f"La via dell'idrogeno richiede **{decimale(rapporto)} volte "
-                       "l'energia** della via elettrica diretta. Il divario nasce da tre "
-                       "perdite in sequenza, nessuna delle quali dipende dalla qualità "
-                       "delle macchine: l'elettrolisi restituisce in idrogeno circa i due "
-                       "terzi dell'elettricità che assorbe, la compressione a 350 o 700 bar "
-                       "ne consuma un'altra frazione, e la cella a combustibile a bordo del "
-                       "mezzo riconverte in movimento poco più della metà dell'energia "
-                       "chimica che riceve. Ogni passaggio è vincolato dalla termodinamica, "
-                       "non dallo stato dell'arte.")
+            out.append(tr("La via dell'idrogeno richiede **{a0} volte l'energia** della via elettrica diretta. Il divario nasce da tre perdite in sequenza, nessuna delle quali dipende dalla qualità delle macchine: l'elettrolisi restituisce in idrogeno circa i due terzi dell'elettricità che assorbe, la compressione a 350 o 700 bar ne consuma un'altra frazione, e la cella a combustibile a bordo del mezzo riconverte in movimento poco più della metà dell'energia chimica che riceve. Ogni passaggio è vincolato dalla termodinamica, non dallo stato dell'arte.").format(a0=decimale(rapporto)))
             out.append("")
-            out.append(f"Tradotto in termini concreti per il territorio: coprire questa "
-                       f"flotta con idrogeno richiede {formatta_numero(extra_mwh)} MWh "
-                       "all'anno **in più** rispetto alla stessa flotta elettrificata, "
-                       f"l'equivalente della produzione di circa {formatta_numero(mwp_extra)} "
-                       "MWp di fotovoltaico aggiuntivo, con il suolo e gli investimenti che "
-                       "questo comporta. È una quantità che va confrontata con le superfici "
-                       "rilevate nel percorso B, perché è lì che quel divario si traduce in "
-                       "ettari.")
+            out.append(tr("Tradotto in termini concreti per il territorio: coprire questa flotta con idrogeno richiede {a0} MWh all'anno **in più** rispetto alla stessa flotta elettrificata, l'equivalente della produzione di circa {a1} MWp di fotovoltaico aggiuntivo, con il suolo e gli investimenti che questo comporta. È una quantità che va confrontata con le superfici rilevate nel percorso B, perché è lì che quel divario si traduce in ettari.").format(a0=formatta_numero(extra_mwh), a1=formatta_numero(mwp_extra)))
             out.append("")
-            out.append("Nulla di tutto ciò rende l'idrogeno una scelta sbagliata: significa "
-                       "che è una scelta **costosa in energia**, e che come tale va riservata "
-                       "ai casi in cui l'alternativa non esiste. Destinarlo a mezzi che la "
-                       "batteria servirebbe altrettanto bene sottrae energia rinnovabile ai "
-                       "segmenti che non hanno altra strada, e nel bilancio complessivo del "
-                       "territorio è un peggioramento, non un progresso.")
+            out.append(tr("Nulla di tutto ciò rende l'idrogeno una scelta sbagliata: significa che è una scelta **costosa in energia**, e che come tale va riservata ai casi in cui l'alternativa non esiste. Destinarlo a mezzi che la batteria servirebbe altrettanto bene sottrae energia rinnovabile ai segmenti che non hanno altra strada, e nel bilancio complessivo del territorio è un peggioramento, non un progresso."))
             out.append("")
 
     # --- costo totale di possesso
@@ -1393,24 +1202,13 @@ def sezione_flotte(riga) -> str:
         out.append("#### Costo totale di possesso")
         if delta_tco > 0:
             per_mezzo = delta_tco / n_veicoli if n_veicoli else None
-            frase = (f"La conversione costa **Euro {formatta_numero(delta_tco)} in più** "
-                     "rispetto ai mezzi convenzionali sull'intero ciclo di vita")
+            frase = (tr("La conversione costa **Euro {a0} in più** rispetto ai mezzi convenzionali sull'intero ciclo di vita").format(a0=formatta_numero(delta_tco)))
             if per_mezzo:
                 frase += f", pari a circa Euro {formatta_numero(per_mezzo)} per veicolo"
-            frase += (". Il divario va colmato con contributi in conto capitale — i bandi "
-                      "regionali e il PNRR coprono in genere il differenziale d'acquisto — "
-                      "e va rivalutato periodicamente, perché si riduce con la discesa del "
-                      "prezzo dell'idrogeno e con la scala di produzione dei veicoli.")
+            frase += (tr(". Il divario va colmato con contributi in conto capitale — i bandi regionali e il PNRR coprono in genere il differenziale d'acquisto — e va rivalutato periodicamente, perché si riduce con la discesa del prezzo dell'idrogeno e con la scala di produzione dei veicoli."))
             out.append(frase)
         else:
-            out.append(f"La conversione risulta **conveniente di Euro "
-                       f"{formatta_numero(abs(delta_tco))}** sul ciclo di vita rispetto ai "
-                       "mezzi convenzionali. È un risultato favorevole ma condizionato: "
-                       "dipende dal prezzo dell'idrogeno alla pompa assunto nella "
-                       "simulazione, che è la variabile più incerta dell'intero calcolo. "
-                       "Prima di deliberare l'investimento conviene verificare che quel "
-                       "prezzo sia coerente con l'offerta effettivamente disponibile sul "
-                       "territorio.")
+            out.append(tr("La conversione risulta **conveniente di Euro {a0}** sul ciclo di vita rispetto ai mezzi convenzionali. È un risultato favorevole ma condizionato: dipende dal prezzo dell'idrogeno alla pompa assunto nella simulazione, che è la variabile più incerta dell'intero calcolo. Prima di deliberare l'investimento conviene verificare che quel prezzo sia coerente con l'offerta effettivamente disponibile sul territorio.").format(a0=formatta_numero(abs(delta_tco))))
         out.append("")
 
     return "\n".join(out).strip()
@@ -1418,34 +1216,7 @@ def sezione_flotte(riga) -> str:
 
 
 # Testo lungo del depuratore, tenuto fuori dalla funzione che lo stampa.
-TESTO_DEPURATORE = ("Il depuratore può ospitare la produzione di idrogeno invece di "
-    "consumarlo, per una ragione che nessun altro impianto comunale "
-    "offre. L'elettrolisi genera otto chilogrammi di ossigeno puro per ogni "
-    "chilogrammo di idrogeno, e l'ossigeno è il reagente che le "
-    "vasche a fanghi attivi consumano: oggi lo si ottiene comprimendo aria, "
-    "operazione che rappresenta la voce di consumo elettrico più alta "
-    "dell'intero impianto, spesso oltre la metà del totale. Sostituire l'aria "
-    "con ossigeno puro migliora inoltre la resa del processo biologico, "
-    "perché aumenta la concentrazione disponibile ai batteri.\n\n"
-    "La seconda sinergia è l'acqua. L'elettrolisi richiede acqua "
-    "demineralizzata in quantità modeste — circa undici litri per chilogrammo "
-    "di idrogeno — mentre un depuratore ne tratta ogni giorno migliaia di "
-    "metri cubi e dispone già di prelievo, pompaggio e competenze per "
-    "gestirli. Il prelievo dell'elettrolizzatore resta nell'ordine di un "
-    "millesimo della portata trattata: una risorsa di fatto illimitata e "
-    "senza costo aggiuntivo.\n\n"
-    "La terza è il calore. Lo stack dissipa in calore circa un terzo "
-    "dell'energia assorbita, disponibile a 55-60 °C: è la temperatura giusta "
-    "per mantenere i digestori anaerobici in regime mesofilo, intorno ai 37 "
-    "gradi. Recuperarlo evita di bruciare parte del biogas autoprodotto per "
-    "riscaldare i fanghi, lasciandolo interamente disponibile per la "
-    "trasformazione in biometano — che a sua volta può diventare idrogeno a "
-    "basse emissioni senza passare dall'elettrolisi.\n\n"
-    "Infine il profilo di carico. Un depuratore assorbe energia in modo "
-    "pressoché costante tutto l'anno, senza le punte tipiche di altre utenze: "
-    "accoppiato a un elettrolizzatore diventa un punto di flessibilità per la "
-    "rete locale, capace di assorbire i surplus di produzione rinnovabile nei "
-    "momenti in cui verrebbero altrimenti dispersi.")
+TESTO_DEPURATORE = (tr("Il depuratore può ospitare la produzione di idrogeno invece di consumarlo, per una ragione che nessun altro impianto comunale offre. L'elettrolisi genera otto chilogrammi di ossigeno puro per ogni chilogrammo di idrogeno, e l'ossigeno è il reagente che le vasche a fanghi attivi consumano: oggi lo si ottiene comprimendo aria, operazione che rappresenta la voce di consumo elettrico più alta dell'intero impianto, spesso oltre la metà del totale. Sostituire l'aria con ossigeno puro migliora inoltre la resa del processo biologico, perché aumenta la concentrazione disponibile ai batteri.\n\nLa seconda sinergia è l'acqua. L'elettrolisi richiede acqua demineralizzata in quantità modeste — circa undici litri per chilogrammo di idrogeno — mentre un depuratore ne tratta ogni giorno migliaia di metri cubi e dispone già di prelievo, pompaggio e competenze per gestirli. Il prelievo dell'elettrolizzatore resta nell'ordine di un millesimo della portata trattata: una risorsa di fatto illimitata e senza costo aggiuntivo.\n\nLa terza è il calore. Lo stack dissipa in calore circa un terzo dell'energia assorbita, disponibile a 55-60 °C: è la temperatura giusta per mantenere i digestori anaerobici in regime mesofilo, intorno ai 37 gradi. Recuperarlo evita di bruciare parte del biogas autoprodotto per riscaldare i fanghi, lasciandolo interamente disponibile per la trasformazione in biometano — che a sua volta può diventare idrogeno a basse emissioni senza passare dall'elettrolisi.\n\nInfine il profilo di carico. Un depuratore assorbe energia in modo pressoché costante tutto l'anno, senza le punte tipiche di altre utenze: accoppiato a un elettrolizzatore diventa un punto di flessibilità per la rete locale, capace di assorbire i surplus di produzione rinnovabile nei momenti in cui verrebbero altrimenti dispersi."))
 
 
 
@@ -1466,20 +1237,7 @@ def sezione_depuratore(riga) -> str:
     return "\n".join(["### Il depuratore come sito di produzione", "",
                       TESTO_DEPURATORE, ""])
 
-TESTO_TERMICO_PREDEFINITO = """### Fabbisogno termico degli edifici pubblici (Tool 2.4)
-
-Il riscaldamento degli edifici è il caso in cui la gerarchia termodinamica si vede
-con più chiarezza, ed è anche quello in cui l'idrogeno viene proposto più spesso a
-sproposito. La ragione è che il calore richiesto da una scuola o da un municipio si
-attesta fra i 40 e i 70 gradi: temperature che una pompa di calore raggiunge
-prelevando energia dall'ambiente, moltiplicando per tre o quattro ogni kilowattora
-elettrico consumato.
-
-Bruciare idrogeno per ottenere lo stesso calore significa invece percorrere una
-catena di trasformazioni — elettricità, elettrolisi, compressione, combustione — in
-cui ogni passaggio disperde energia. Il confronto che segue quantifica questa
-differenza sui consumi reali del patrimonio comunale.
-"""
+TESTO_TERMICO_PREDEFINITO = tr("### Fabbisogno termico degli edifici pubblici (Tool 2.4)\n\nIl riscaldamento degli edifici è il caso in cui la gerarchia termodinamica si vede\ncon più chiarezza, ed è anche quello in cui l'idrogeno viene proposto più spesso a\nsproposito. La ragione è che il calore richiesto da una scuola o da un municipio si\nattesta fra i 40 e i 70 gradi: temperature che una pompa di calore raggiunge\nprelevando energia dall'ambiente, moltiplicando per tre o quattro ogni kilowattora\nelettrico consumato.\n\nBruciare idrogeno per ottenere lo stesso calore significa invece percorrere una\ncatena di trasformazioni — elettricità, elettrolisi, compressione, combustione — in\ncui ogni passaggio disperde energia. Il confronto che segue quantifica questa\ndifferenza sui consumi reali del patrimonio comunale.\n")
 
 
 def sezione_termico(riga) -> str:
@@ -1514,36 +1272,14 @@ def sezione_termico(riga) -> str:
         maggiorazione = (elettrico_pdc_freddo / elettrico_pdc - 1) * 100 if elettrico_pdc else 0
 
         if rapporto:
-            out.append(f"A parità di calore prodotto, la via dell'idrogeno consuma "
-                       f"**{decimale(rapporto)} volte l'energia elettrica** della "
-                       "pompa di calore. Il divario discende dal principio di funzionamento e non "
-                       "dallo stato della tecnologia: la pompa di calore sposta calore "
-                       "già presente nell'ambiente, l'elettrolisi lo produce da capo "
-                       "passando per la molecola.")
+            out.append(tr("A parità di calore prodotto, la via dell'idrogeno consuma **{a0} volte l'energia elettrica** della pompa di calore. Il divario discende dal principio di funzionamento e non dallo stato della tecnologia: la pompa di calore sposta calore già presente nell'ambiente, l'elettrolisi lo produce da capo passando per la molecola.").format(a0=decimale(rapporto)))
             out.append("")
             out.append("#### Effetto del clima")
-            out.append(f"Il confronto sopra assume un coefficiente di prestazione stagionale "
-                       f"di {decimale(COP_POMPA_CALORE)}, valore corrente in pianura. "
-                       f"In zona climatica F, con temperature di progetto sotto i -5 °C, la "
-                       f"stessa macchina scende attorno a "
-                       f"{decimale(COP_POMPA_CALORE_MONTAGNA)}: il vantaggio "
-                       f"sull'idrogeno resta netto ({decimale(rapporto_freddo)} volte), "
-                       f"ma il fabbisogno elettrico sale a "
-                       f"{formatta_numero(round(elettrico_pdc_freddo))} kWh/anno, con una "
-                       f"maggiorazione del {decimale(maggiorazione)}%.")
+            out.append(tr("Il confronto sopra assume un coefficiente di prestazione stagionale di {a0}, valore corrente in pianura. In zona climatica F, con temperature di progetto sotto i -5 °C, la stessa macchina scende attorno a {a1}: il vantaggio sull'idrogeno resta netto ({a2} volte), ma il fabbisogno elettrico sale a {a3} kWh/anno, con una maggiorazione del {a4}%.").format(a0=decimale(COP_POMPA_CALORE), a1=decimale(COP_POMPA_CALORE_MONTAGNA), a2=decimale(rapporto_freddo), a3=formatta_numero(round(elettrico_pdc_freddo)), a4=decimale(maggiorazione)))
             out.append("")
-            out.append("Per l'amministrazione il dato rilevante è il picco di potenza che "
-                       "la rete elettrica locale deve reggere nei giorni di maggiore "
-                       "sollecitazione, più ancora del rendimento medio. Prima di "
-                       "elettrificare un patrimonio edilizio in quota va verificata con il "
-                       "distributore la capacità disponibile nelle ore critiche.")
+            out.append(tr("Per l'amministrazione il dato rilevante è il picco di potenza che la rete elettrica locale deve reggere nei giorni di maggiore sollecitazione, più ancora del rendimento medio. Prima di elettrificare un patrimonio edilizio in quota va verificata con il distributore la capacità disponibile nelle ore critiche."))
             out.append("")
-            out.append("> Confronto condotto con un potere calorifico di "
-                       f"{decimale(PCI_H2_KWH_KG)} kWh/kg, un rendimento di caldaia "
-                       f"del {decimale(RENDIMENTO_CALDAIA_H2 * 100)}%, un consumo di "
-                       f"elettrolisi di {formatta_numero(CONSUMO_ELETTROLISI_KWH_KG)} kWh/kg "
-                       f"e un coefficiente di prestazione stagionale di "
-                       f"{decimale(COP_POMPA_CALORE)} per la pompa di calore.")
+            out.append(tr("> Confronto condotto con un potere calorifico di {a0} kWh/kg, un rendimento di caldaia del {a1}%, un consumo di elettrolisi di {a2} kWh/kg e un coefficiente di prestazione stagionale di {a3} per la pompa di calore.").format(a0=decimale(PCI_H2_KWH_KG), a1=decimale(RENDIMENTO_CALDAIA_H2 * 100), a2=formatta_numero(CONSUMO_ELETTROLISI_KWH_KG), a3=decimale(COP_POMPA_CALORE)))
             out.append("")
 
     # --- esito dello strumento
@@ -1569,14 +1305,7 @@ def sezione_termico(riga) -> str:
         # l'energia della seconda per lo stesso calore utile. Se l'esito lo afferma,
         # il dato è sbagliato e va segnalato invece di essere commentato.
         if h2_piu_pulito and pdc_ottimale:
-            out.append("> **Esito da verificare.** Il confronto energetico riportato sopra "
-                       "mostra che la caldaia a idrogeno consuma diverse volte l'energia "
-                       "della pompa di calore per produrre lo stesso calore: non può quindi "
-                       "risultare la soluzione a minori emissioni, a meno che l'idrogeno "
-                       "impiegato non provenga da un surplus altrimenti inutilizzato. "
-                       "Prima di procedere occorre rivedere le ipotesi inserite nel Tool "
-                       "2.4, in particolare il fattore di emissione attribuito "
-                       "all'elettricità di rete e la provenienza dell'idrogeno.")
+            out.append(tr("> **Esito da verificare.** Il confronto energetico riportato sopra mostra che la caldaia a idrogeno consuma diverse volte l'energia della pompa di calore per produrre lo stesso calore: non può quindi risultare la soluzione a minori emissioni, a meno che l'idrogeno impiegato non provenga da un surplus altrimenti inutilizzato. Prima di procedere occorre rivedere le ipotesi inserite nel Tool 2.4, in particolare il fattore di emissione attribuito all'elettricità di rete e la provenienza dell'idrogeno."))
             out.append("")
 
         implausibile = h2_piu_pulito and pdc_ottimale
@@ -1584,36 +1313,16 @@ def sezione_termico(riga) -> str:
         if implausibile:
             pass
         elif not is_vuoto(ottimale) and not is_vuoto(pulita) and testo_ott == testo_pul:
-            out.append("La soluzione più conveniente coincide con quella a minori "
-                       "emissioni: non vi è alcun conflitto fra sostenibilità economica e "
-                       "obiettivo ambientale, e la decisione non richiede compromessi.")
+            out.append(tr("La soluzione più conveniente coincide con quella a minori emissioni: non vi è alcun conflitto fra sostenibilità economica e obiettivo ambientale, e la decisione non richiede compromessi."))
         elif not is_vuoto(ottimale) and not is_vuoto(pulita):
-            out.append(f"La soluzione economicamente ottimale (*{str(ottimale).strip()}*) "
-                       f"non coincide con quella a minori emissioni "
-                       f"(*{str(pulita).strip()}*). È una scelta politica prima che "
-                       "tecnica, e come tale va esplicitata nel piano: bisogna dichiarare "
-                       "quale criterio prevale, con quali risorse si copre l'eventuale "
-                       "differenza e su quale orizzonte la si recupera. Lasciare implicita "
-                       "questa decisione è il modo più rapido per trovarsi con un impianto "
-                       "che nessuno difende quando arriva il momento di finanziarlo.")
+            out.append(tr("La soluzione economicamente ottimale (*{a0}*) non coincide con quella a minori emissioni (*{a1}*). È una scelta politica prima che tecnica, e come tale va esplicitata nel piano: bisogna dichiarare quale criterio prevale, con quali risorse si copre l'eventuale differenza e su quale orizzonte la si recupera. Lasciare implicita questa decisione è il modo più rapido per trovarsi con un impianto che nessuno difende quando arriva il momento di finanziarlo.").format(a0=str(ottimale).strip(), a1=str(pulita).strip()))
 
         if h2_ottimale:
             out.append("")
-            out.append("L'idrogeno risulta la soluzione ottimale per il fabbisogno termico: "
-                       "è un esito raro, che vale la pena verificare. Di norma si verifica "
-                       "solo in presenza di condizioni particolari — edifici storici in cui "
-                       "non è possibile intervenire sugli impianti di distribuzione, "
-                       "temperature di processo elevate, o disponibilità di idrogeno di "
-                       "scarto già presente sul territorio. Se nessuna di queste ricorre, "
-                       "conviene rivedere le ipotesi di calcolo prima di procedere.")
+            out.append(tr("L'idrogeno risulta la soluzione ottimale per il fabbisogno termico: è un esito raro. Di norma si verifica solo in presenza di condizioni particolari — edifici storici in cui non è possibile intervenire sugli impianti di distribuzione, temperature di processo elevate, o disponibilità di idrogeno di scarto già presente sul territorio. Se nessuna di queste ricorre, le ipotesi di calcolo vanno riviste prima di procedere."))
         elif termico:
             out.append("")
-            out.append("Prima di destinare idrogeno al riscaldamento conviene esaurire le "
-                       "misure che riducono il fabbisogno stesso: isolamento "
-                       "dell'involucro, sostituzione dei serramenti, regolazione degli "
-                       "impianti. Un edificio che consuma meno richiede una macchina più "
-                       "piccola, qualunque essa sia, e l'intervento sull'involucro ha una "
-                       "vita utile doppia rispetto a quella di qualsiasi generatore.")
+            out.append(tr("Prima di destinare idrogeno al riscaldamento conviene esaurire le misure che riducono il fabbisogno stesso: isolamento dell'involucro, sostituzione dei serramenti, regolazione degli impianti. Un edificio che consuma meno richiede una macchina più piccola, qualunque essa sia, e l'intervento sull'involucro ha una vita utile doppia rispetto a quella di qualsiasi generatore."))
         out.append("")
 
     return "\n".join(out).strip()
@@ -1621,37 +1330,9 @@ def sezione_termico(riga) -> str:
 
 
 
-TESTO_PERCORSO_B_INTRO = """## Percorso B - L'offerta di idrogeno
+TESTO_PERCORSO_B_INTRO = tr("## Percorso B - L'offerta di idrogeno\n\nIl percorso B risponde alla domanda speculare rispetto al precedente: il territorio\nè in grado di produrre l'idrogeno di cui c'è bisogno, e a quali condizioni?\n\nLa risposta non dipende dalla tecnologia, che è disponibile e matura, ma da tre\nrisorse che il Comune possiede o non possiede: la superficie su cui installare\ngenerazione rinnovabile, la capacità della rete elettrica di accogliere quella\npotenza, e il consenso necessario perché entrambe si traducano in impianti\nrealizzati. Nessuna delle tre è acquisibile sul mercato, e la disponibilità di\nsuperficie determina la scala dell'intero intervento.\n\nL'analisi procede in due passaggi. Il primo censisce ciò che il territorio ha già —\nsuperfici, rinnovabili installate, margini di rete — distinguendo ciò su cui\nl'amministrazione decide da sola da ciò che dipende da terzi. Il secondo simula un\nimpianto su quella base, ora per ora lungo un anno intero, e ne restituisce\nproduzione, costo e conformità normativa.\n")
 
-Il percorso B risponde alla domanda speculare rispetto al precedente: il territorio
-è in grado di produrre l'idrogeno di cui c'è bisogno, e a quali condizioni?
-
-La risposta non dipende dalla tecnologia, che è disponibile e matura, ma da tre
-risorse che il Comune possiede o non possiede: la superficie su cui installare
-generazione rinnovabile, la capacità della rete elettrica di accogliere quella
-potenza, e il consenso necessario perché entrambe si traducano in impianti
-realizzati. Nessuna delle tre si compra, e la prima è quella che determina la scala
-di tutto il resto.
-
-L'analisi procede in due passaggi. Il primo censisce ciò che il territorio ha già —
-superfici, rinnovabili installate, margini di rete — distinguendo ciò su cui
-l'amministrazione decide da sola da ciò che dipende da terzi. Il secondo simula un
-impianto su quella base, ora per ora lungo un anno intero, e ne restituisce
-produzione, costo e conformità normativa.
-"""
-
-TESTO_AREE_PREDEFINITO = """### Aree e potenziale rinnovabile (Tool 2.5)
-
-Produrre idrogeno significa prima di tutto produrre elettricità rinnovabile, e
-questo richiede superficie. È il vincolo che decide la scala di qualunque progetto,
-prima ancora del capitale disponibile: un elettrolizzatore si compra, un ettaro di
-terreno idoneo no.
-
-La ricognizione che segue distingue le superfici per tipologia, perché differiscono
-per resa, costo di connessione e soprattutto per accettabilità sociale. Una
-copertura industriale non toglie suolo a nessuno; un impianto a terra su superficie
-agricola apre una discussione che va affrontata prima della progettazione, non dopo.
-"""
+TESTO_AREE_PREDEFINITO = tr("### Aree e potenziale rinnovabile (Tool 2.5)\n\nProdurre idrogeno significa prima di tutto produrre elettricità rinnovabile, e\nquesto richiede superficie. È il vincolo che decide la scala di qualunque progetto,\nprima ancora del capitale disponibile: un elettrolizzatore si compra, un ettaro di\nterreno idoneo no.\n\nLa ricognizione che segue distingue le superfici per tipologia, perché differiscono\nper resa, costo di connessione e soprattutto per accettabilità sociale. Una\ncopertura industriale non toglie suolo a nessuno; un impianto a terra su superficie\nagricola apre una discussione che va affrontata prima della progettazione, non dopo.\n")
 
 
 AREE_A_TERRA = ("Aree dismesse (brownfield)", "Superfici incolte",
@@ -1687,24 +1368,13 @@ def _commento_pod(disponibili: dict, pod_terra, pod_tetti) -> str:
             continue
         ettari = mq / 10000
         if not pod:
-            frasi.append(f"Le superfici {etichetta_area} coprono "
-                         f"{_ettari(ettari)} **senza alcun punto di immissione "
-                         "dichiarato**: il collegamento alla rete andrebbe realizzato ex "
-                         "novo, e il relativo costo non è compreso nelle stime di "
-                         "investimento del tool 2.6.")
+            frasi.append(tr("Le superfici {a0} coprono {a1} **senza alcun punto di immissione dichiarato**: il collegamento alla rete andrebbe realizzato ex novo, e il relativo costo non è compreso nelle stime di investimento del tool 2.6.").format(a0=etichetta_area, a1=_ettari(ettari)))
             continue
         per_pod = ettari / pod
         if per_pod > ETTARI_PER_POD:
-            frasi.append(f"Le superfici {etichetta_area} dispongono di {circa(pod)} punti "
-                         f"di immissione per {_ettari(ettari)}, pari a "
-                         f"{decimale(per_pod)} ettari per punto. La distribuzione è "
-                         "rada: una parte della superficie richiederà una connessione "
-                         "dedicata, che va preventivata a parte.")
+            frasi.append(tr("Le superfici {a0} dispongono di {a1} punti di immissione per {a2}, pari a {a3} ettari per punto. La distribuzione è rada: una parte della superficie richiederà una connessione dedicata, che va preventivata a parte.").format(a0=etichetta_area, a1=circa(pod), a2=_ettari(ettari), a3=decimale(per_pod)))
         else:
-            frasi.append(f"Le superfici {etichetta_area} dispongono di {circa(pod)} punti "
-                         f"di immissione per {_ettari(ettari)}, pari a "
-                         f"{decimale(per_pod)} ettari per punto: la rete è già presente "
-                         "dove serve e il collegamento resta un'opera di allacciamento.")
+            frasi.append(tr("Le superfici {a0} dispongono di {a1} punti di immissione per {a2}, pari a {a3} ettari per punto: la rete è già presente dove serve e il collegamento resta un'opera di allacciamento.").format(a0=etichetta_area, a1=circa(pod), a2=_ettari(ettari), a3=decimale(per_pod)))
     return " ".join(frasi)
 
 
@@ -1756,28 +1426,13 @@ def sezione_aree(riga) -> str:
         # la leva vera: cosa il Comune controlla davvero
         if pubblica_mq > 0:
             quota_pub = pubblica_mq / totale_mq * 100
-            out.append(f"Di queste superfici, **{formatta_numero(pubblica_mq / 10000)} "
-                       f"ettari sono di proprietà pubblica**, pari "
-                       f"{percentuale_a(quota_pub)} del totale.")
+            out.append(tr("Di queste superfici, **{a0} ettari sono di proprietà pubblica**, pari {a1} del totale.").format(a0=formatta_numero(pubblica_mq / 10000), a1=percentuale_a(quota_pub)))
             if quota_pub >= 50:
-                out.append("È la condizione più favorevole che un Comune possa avere: la "
-                           "disponibilità delle aree non dipende da trattative con "
-                           "privati, e l'amministrazione può mettere a bando un diritto "
-                           "di superficie senza attendere nessuno. È anche la leva che "
-                           "rende un progetto attrattivo per un investitore, perché "
-                           "elimina il rischio più difficile da quantificare.")
+                out.append(tr("È la condizione più favorevole che un Comune possa avere: la disponibilità delle aree non dipende da trattative con privati, e l'amministrazione può mettere a bando un diritto di superficie senza attendere nessuno. È anche la leva che rende un progetto attrattivo per un investitore, perché elimina il rischio più difficile da quantificare."))
             elif quota_pub >= 15:
-                out.append("La quota pubblica consente di avviare un primo lotto in "
-                           "autonomia, dimostrando la fattibilità prima di coinvolgere i "
-                           "proprietari privati. È una sequenza che riduce il rischio "
-                           "negoziale: si tratta da una posizione di progetto avviato, "
-                           "non di ipotesi.")
+                out.append(tr("La quota pubblica consente di avviare un primo lotto in autonomia, dimostrando la fattibilità prima di coinvolgere i proprietari privati. È una sequenza che riduce il rischio negoziale: si tratta da una posizione di progetto avviato, non di ipotesi."))
             else:
-                out.append("La quota pubblica è marginale: la realizzazione dipende quasi "
-                           "interamente dalla disponibilità dei proprietari privati. È il "
-                           "vincolo da affrontare per primo, perché nessun altro passaggio "
-                           "ha senso finché le aree non sono nella disponibilità del "
-                           "progetto.")
+                out.append(tr("La quota pubblica è marginale: la realizzazione dipende quasi interamente dalla disponibilità dei proprietari privati. È il vincolo da affrontare per primo, perché nessun altro passaggio ha senso finché le aree non sono nella disponibilità del progetto."))
             out.append("")
 
     # --- rete elettrica
@@ -1805,54 +1460,28 @@ def sezione_aree(riga) -> str:
 
         if distanza is not None:
             if distanza <= 3:
-                out.append(f"Con {formatta_numero(distanza)} km dalla cabina primaria la "
-                           "linea diretta è quasi sempre la scelta migliore: si paga il "
-                           "cavidotto una volta e si evita il pedaggio di trasporto per "
-                           "vent'anni.")
+                out.append(tr("Con {a0} km dalla cabina primaria la linea diretta è quasi sempre la scelta migliore: si paga il cavidotto una volta e si evita il pedaggio di trasporto per vent'anni.").format(a0=formatta_numero(distanza)))
             elif distanza >= 10:
-                out.append(f"I {formatta_numero(distanza)} km che separano il sito dalla "
-                           "cabina primaria rendono improbabile la convenienza di una "
-                           "linea diretta: il costo del cavidotto supererebbe quello del "
-                           "pedaggio. Conviene ipotizzare la connessione alla rete "
-                           "pubblica e verificarne il costo nel Tool 2.6.")
+                out.append(tr("I {a0} km che separano il sito dalla cabina primaria rendono improbabile la convenienza di una linea diretta: il costo del cavidotto supererebbe quello del pedaggio. Conviene ipotizzare la connessione alla rete pubblica e verificarne il costo nel Tool 2.6.").format(a0=formatta_numero(distanza)))
             else:
-                out.append(f"La distanza di {formatta_numero(distanza)} km colloca il "
-                           "progetto nella fascia in cui linea diretta e rete pubblica si "
-                           "equivalgono: la scelta dipende dalla potenza installata, e va "
-                           "confrontata caso per caso nel Tool 2.6.")
+                out.append(tr("La distanza di {a0} km colloca il progetto nella fascia in cui linea diretta e rete pubblica si equivalgono: la scelta dipende dalla potenza installata, e va confrontata caso per caso nel Tool 2.6.").format(a0=formatta_numero(distanza)))
             out.append("")
 
         if programmabili:
-            out.append(f"La presenza di {formatta_numero(programmabili)} MW di fonti "
-                       "programmabili — idroelettrico, biomasse, recupero energetico — è "
-                       "una risorsa che il fotovoltaico da solo non offre: producono anche "
-                       "di notte e in inverno, quindi alzano le ore di funzionamento "
-                       "dell'elettrolizzatore e abbassano il costo dell'idrogeno. Vanno "
-                       "considerate nella simulazione del percorso B, caricandone il "
-                       "profilo orario reale.")
+            out.append(tr("La presenza di {a0} MW di fonti programmabili — idroelettrico, biomasse, recupero energetico — è una risorsa che il fotovoltaico da solo non offre: producono anche di notte e in inverno, quindi alzano le ore di funzionamento dell'elettrolizzatore e abbassano il costo dell'idrogeno. Vanno considerate nella simulazione del percorso B, caricandone il profilo orario reale.").format(a0=formatta_numero(programmabili)))
             out.append("")
 
     # --- attrito territoriale
     attriti = []
     if vero(riga.get("T25_FLAG_CONTESTAZIONI")):
-        attriti.append("Sul territorio si sono già registrate **contestazioni** su impianti "
-                       "rinnovabili. È l'informazione più importante di questa sezione: un "
-                       "progetto che non affronta il tema del consenso prima della "
-                       "progettazione rischia di fermarsi in fase autorizzativa, quando i "
-                       "costi sostenuti sono già rilevanti e le posizioni irrigidite.")
+        attriti.append(tr("Sul territorio si sono già registrate **contestazioni** su impianti rinnovabili. È l'informazione più importante di questa sezione: un progetto che non affronta il tema del consenso prima della progettazione rischia di fermarsi in fase autorizzativa, quando i costi sostenuti sono già rilevanti e le posizioni irrigidite."))
     if sau_occupata is not None and sau_occupata > 10:
-        attriti.append(f"Il {decimale(sau_occupata)}% della superficie agricola "
-                       "comunale è già occupato da impianti. È una quota che rende il "
-                       "fotovoltaico a terra difficile da difendere politicamente: "
-                       "conviene concentrarsi su coperture e aree dismesse, che non "
-                       "sottraggono suolo produttivo.")
+        attriti.append(tr("Il {a0}% della superficie agricola comunale è già occupato da impianti. È una quota che rende il fotovoltaico a terra difficile da difendere politicamente: conviene concentrarsi su coperture e aree dismesse, che non sottraggono suolo produttivo.").format(a0=decimale(sau_occupata)))
     if istanze:
         attriti.append(f"Risultano {formatta_numero(istanze)} istanze in istruttoria"
                        + (f" e {formatta_numero(autorizzati)} progetti già autorizzati"
                           if autorizzati else "") +
-                       ". Vanno verificate prima di ipotizzare nuove installazioni: "
-                       "potrebbero occupare la capacità di rete residua, che è la risorsa "
-                       "più contesa e meno visibile del territorio.")
+                       tr(". Vanno verificate prima di ipotizzare nuove installazioni: potrebbero occupare la capacità di rete residua, che è la risorsa più contesa e meno visibile del territorio."))
     if attriti:
         out.append("#### Vincoli di contesto")
         out += [f"- {a}" for a in attriti] + [""]
@@ -1861,18 +1490,7 @@ def sezione_aree(riga) -> str:
 
 
 
-TESTO_PRODUZIONE_PREDEFINITO = """### Dimensionamento della produzione (Tool 2.6)
-
-La simulazione ricostruisce ora per ora un anno intero di esercizio: ottomilasettecentosessanta
-valori di produzione rinnovabile, di assorbimento dell'elettrolizzatore, di carica e
-scarica dell'accumulo. Non è un dettaglio metodologico, è la sola scala a cui il
-problema esiste davvero, perché l'idrogeno si produce quando c'è sole o vento, e non
-quando serve.
-
-Da quella simulazione discendono le tre grandezze che decidono la sostenibilità del
-progetto: quanto idrogeno esce, quanto costa, e quanta parte è certificabile come
-rinnovabile ai sensi della normativa europea.
-"""
+TESTO_PRODUZIONE_PREDEFINITO = tr("### Dimensionamento della produzione (Tool 2.6)\n\nLa simulazione ricostruisce ora per ora un anno intero di esercizio: ottomilasettecentosessanta\nvalori di produzione rinnovabile, di assorbimento dell'elettrolizzatore, di carica e\nscarica dell'accumulo. Non è un dettaglio metodologico, è la sola scala a cui il\nproblema esiste davvero, perché l'idrogeno si produce quando c'è sole o vento, e non\nquando serve.\n\nDa quella simulazione discendono le tre grandezze che decidono la sostenibilità del\nprogetto: quanto idrogeno esce, quanto costa, e quanta parte è certificabile come\nrinnovabile ai sensi della normativa europea.\n")
 
 
 def sezione_produzione(riga) -> str:
@@ -1919,12 +1537,7 @@ def sezione_produzione(riga) -> str:
 
     if taglia_ely and taglia_fer:
         rapporto = taglia_ely / taglia_fer * 100
-        out.append(f"L'elettrolizzatore è dimensionato al {decimale(rapporto)}% "
-                   "della potenza rinnovabile installata. È il parametro che governa il "
-                   "compromesso centrale dell'impianto: una macchina piccola lavora molte "
-                   "ore ma lascia perdere i picchi di produzione, una grande li cattura "
-                   "tutti ma resta ferma per gran parte dell'anno, e il capitale immobilizzato "
-                   "pesa sul costo di ogni chilogrammo prodotto.")
+        out.append(tr("L'elettrolizzatore è dimensionato al {a0}% della potenza rinnovabile installata. È il parametro che governa il compromesso centrale dell'impianto: una macchina piccola lavora molte ore ma lascia perdere i picchi di produzione, una grande li cattura tutti ma resta ferma per gran parte dell'anno, e il capitale immobilizzato pesa sul costo di ogni chilogrammo prodotto.").format(a0=decimale(rapporto)))
         out.append("")
 
     # --- esito produttivo
@@ -1945,40 +1558,17 @@ def sezione_produzione(riga) -> str:
     if rfnbo is not None:
         out.append("#### Conformità ai criteri RFNBO")
         if rfnbo >= 99.5:
-            out.append("L'intera produzione risulta conforme ai criteri dell'Atto Delegato "
-                       "(UE) 2023/1184. È la condizione che apre l'accesso ai regimi di "
-                       "sostegno dedicati e che consente alle imprese utilizzatrici di "
-                       "computare l'idrogeno nelle quote obbligatorie della direttiva "
-                       "RED III: senza certificazione, per un'impresa Hard-to-Abate quel "
-                       "chilogrammo non vale nulla ai fini normativi.")
+            out.append(tr("L'intera produzione risulta conforme ai criteri dell'Atto Delegato (UE) 2023/1184. È la condizione che apre l'accesso ai regimi di sostegno dedicati e che consente alle imprese utilizzatrici di computare l'idrogeno nelle quote obbligatorie della direttiva RED III: senza certificazione, per un'impresa Hard-to-Abate quel chilogrammo non vale nulla ai fini normativi."))
         elif rfnbo >= QUOTA_RFNBO_MINIMA_PERC:
-            out.append(f"Il {decimale(rfnbo)}% della produzione è conforme ai criteri "
-                       "RFNBO. La quota restante, prodotta con energia non certificabile, "
-                       "va venduta come idrogeno ordinario a un prezzo sensibilmente "
-                       "inferiore. Il piano economico deve tenere le due quote su righe "
-                       "distinte: un ricavo medio fra le due nasconde quanto il risultato "
-                       "dipenda dalla parte certificata.")
+            out.append(tr("Il {a0}% della produzione è conforme ai criteri RFNBO. La quota restante, prodotta con energia non certificabile, va venduta come idrogeno ordinario a un prezzo sensibilmente inferiore. Il piano economico deve tenere le due quote su righe distinte: un ricavo medio fra le due nasconde quanto il risultato dipenda dalla parte certificata.").format(a0=decimale(rfnbo)))
         else:
             emissioni = emissioni_h2(rfnbo)
-            out.append(f"Solo il {decimale(rfnbo)}% della produzione è conforme ai "
-                       "criteri RFNBO. **È una quota che mette a rischio l'intero impianto "
-                       "del progetto**: gran parte dell'idrogeno non sarebbe computabile "
-                       "nelle quote RED III né ammissibile agli incentivi dedicati, e sul "
-                       "piano ambientale l'insieme della produzione arriva a "
-                       f"{formatta_numero(emissioni)} kg di CO2 per kg di idrogeno. Prima "
-                       "di procedere occorre rivedere la configurazione: aumentare la "
-                       "potenza rinnovabile dedicata, l'accumulo, oppure ridurre la taglia "
-                       "dell'elettrolizzatore.")
+            out.append(tr("Solo il {a0}% della produzione è conforme ai criteri RFNBO. **È una quota che mette a rischio l'intero impianto del progetto**: gran parte dell'idrogeno non sarebbe computabile nelle quote RED III né ammissibile agli incentivi dedicati, e sul piano ambientale l'insieme della produzione arriva a {a1} kg di CO2 per kg di idrogeno. Prima di procedere occorre rivedere la configurazione: aumentare la potenza rinnovabile dedicata, l'accumulo, oppure ridurre la taglia dell'elettrolizzatore.").format(a0=decimale(rfnbo), a1=formatta_numero(emissioni)))
         out.append("")
 
     # --- curtailment
     if curtail is not None and curtail > CURTAILMENT_ACCETTABILE_PERC:
-        out.append(f"Il {decimale(curtail)}% dell'energia rinnovabile prodotta non "
-                   "viene utilizzato, perché eccede la capacità di assorbimento "
-                   "dell'elettrolizzatore nei momenti di massima generazione. È energia "
-                   "pagata e non trasformata: vale la pena verificare se un accumulo "
-                   "maggiore, o una taglia superiore dell'elettrolizzatore, la recuperino "
-                   "a un costo inferiore a quello che la loro installazione comporta.")
+        out.append(tr("Il {a0}% dell'energia rinnovabile prodotta non viene utilizzato, perché eccede la capacità di assorbimento dell'elettrolizzatore nei momenti di massima generazione. È energia pagata e non trasformata. Un accumulo maggiore o una taglia superiore dell'elettrolizzatore la recupererebbero: va verificato se a un costo inferiore a quello della loro installazione.").format(a0=decimale(curtail)))
         out.append("")
 
     # --- economia
@@ -1998,44 +1588,21 @@ def sezione_produzione(riga) -> str:
 
         if lcoh is not None:
             if lcoh <= LCOH_COMPETITIVO:
-                out.append(f"Un costo di produzione di circa Euro {circa(lcoh)} al "
-                           "chilogrammo colloca il progetto nella fascia competitiva del "
-                           "mercato europeo dell'idrogeno rinnovabile. La sostenibilità "
-                           "non dipende quindi da un contributo permanente, ma dalla "
-                           "capacità di contrattualizzare i volumi: senza acquirenti "
-                           "impegnati, un buon costo di produzione non basta.")
+                out.append(tr("Un costo di produzione di circa Euro {a0} al chilogrammo colloca il progetto nella fascia competitiva del mercato europeo dell'idrogeno rinnovabile. La sostenibilità non dipende quindi da un contributo permanente, ma dalla capacità di contrattualizzare i volumi: senza acquirenti impegnati, un buon costo di produzione non basta.").format(a0=circa(lcoh)))
             elif lcoh <= LCOH_CRITICO:
-                out.append(f"Il costo, intorno a Euro {circa(lcoh)} al chilogrammo, si "
-                           "colloca nella fascia intermedia. Il progetto regge se assistito "
-                           "da un contributo in conto capitale che riduca il peso "
-                           "dell'ammortamento, oppure se l'idrogeno viene venduto a "
-                           "utilizzatori che ne hanno un obbligo normativo e per i quali "
-                           "l'alternativa è una sanzione, non un combustibile più economico.")
+                out.append(tr("Il costo, intorno a Euro {a0} al chilogrammo, si colloca nella fascia intermedia. Il progetto regge se assistito da un contributo in conto capitale che riduca il peso dell'ammortamento, oppure se l'idrogeno viene venduto a utilizzatori che ne hanno un obbligo normativo e per i quali l'alternativa è una sanzione, non un combustibile più economico.").format(a0=circa(lcoh)))
             else:
-                out.append(f"Il costo, intorno a Euro {circa(lcoh)} al chilogrammo, è "
-                           "**fuori mercato** rispetto ai riferimenti europei attuali. La "
-                           "configurazione va rivista prima di procedere: nella maggior "
-                           "parte dei casi la causa è un elettrolizzatore che lavora poche "
-                           "ore l'anno, quindi la strada è aumentare la potenza rinnovabile "
-                           "dedicata o ridurre la taglia della macchina.")
+                out.append(tr("Il costo, intorno a Euro {a0} al chilogrammo, è **fuori mercato** rispetto ai riferimenti europei attuali. La configurazione va rivista prima di procedere: nella maggior parte dei casi la causa è un elettrolizzatore che lavora poche ore l'anno, quindi la strada è aumentare la potenza rinnovabile dedicata o ridurre la taglia della macchina.").format(a0=circa(lcoh)))
             out.append("")
 
         if payback is not None and payback > PAYBACK_ACCETTABILE_ANNI:
-            out.append(f"Un tempo di ritorno dell'ordine di {circa(payback)} anni eccede "
-                       "l'orizzonte che un'amministrazione può assumere senza un partner "
-                       "industriale. Il progetto va quindi costruito come partenariato "
-                       "pubblico-privato: il Comune conferisce aree e autorizzazioni, "
-                       "l'operatore porta capitale e gestione.")
+            out.append(tr("Un tempo di ritorno dell'ordine di {a0} anni eccede l'orizzonte che un'amministrazione può assumere senza un partner industriale. Il progetto va quindi costruito come partenariato pubblico-privato: il Comune conferisce aree e autorizzazioni, l'operatore porta capitale e gestione.").format(a0=circa(payback)))
             out.append("")
 
     # --- verifiche incrociate con il territorio
     verifiche = []
     if cap_rete and taglia_ely and taglia_ely > cap_rete:
-        verifiche.append(f"L'elettrolizzatore ({formatta_numero(taglia_ely)} MW) supera la "
-                         f"capacità residua di rete dichiarata nel questionario 2.5 "
-                         f"({formatta_numero(cap_rete)} MW). È il vincolo che più spesso "
-                         "determina i tempi di un progetto: va verificato con il "
-                         "distributore prima di qualunque altra cosa.")
+        verifiche.append(tr("L'elettrolizzatore ({a0} MW) supera la capacità residua di rete dichiarata nel questionario 2.5 ({a1} MW). È il vincolo che più spesso determina i tempi di un progetto: va verificato con il distributore prima di qualunque altra cosa.").format(a0=formatta_numero(taglia_ely), a1=formatta_numero(cap_rete)))
 
     sup_terra = numero(riga.get("T26B_SUP_TERRA_HA"))
     disponibile_mq = sum(numero(riga.get(c)) or 0 for c in
@@ -2044,133 +1611,27 @@ def sezione_produzione(riga) -> str:
     if sup_terra and disponibile_mq:
         quota = sup_terra * 10000 / disponibile_mq * 100
         if quota > 100:
-            verifiche.append(f"L'impianto richiede {formatta_numero(sup_terra)} ettari a "
-                             "terra, più di quanti ne risultino disponibili dal "
-                             "questionario 2.5. La configurazione non è realizzabile così "
-                             "com'è: va ridotta la quota a terra a favore delle coperture, "
-                             "oppure esteso il perimetro oltre i confini comunali.")
+            verifiche.append(tr("L'impianto richiede {a0} ettari a terra, più di quanti ne risultino disponibili dal questionario 2.5. La configurazione non è realizzabile così com'è: va ridotta la quota a terra a favore delle coperture, oppure esteso il perimetro oltre i confini comunali.").format(a0=formatta_numero(sup_terra)))
         elif quota > QUOTA_SUOLO_ATTENZIONE_PERC:
-            verifiche.append(f"L'impianto occuperebbe {percentuale(arrotonda(quota))} "
-                             "delle superfici a terra disponibili: il consumo di suolo "
-                             "diventa un tema da affrontare apertamente già in fase di "
-                             "progetto.")
+            verifiche.append(tr("L'impianto occuperebbe {a0} delle superfici a terra disponibili: il consumo di suolo diventa un tema da affrontare apertamente già in fase di progetto.").format(a0=percentuale(arrotonda(quota))))
 
     if verifiche:
-        out.append("#### Verifiche di coerenza con il territorio")
+        out.append(tr("#### Verifiche di coerenza con il territorio"))
         out += [f"- {v}" for v in verifiche] + [""]
 
     return "\n".join(out).strip()
 
 
 
-TESTO_PREMESSA_PERCORSI = """## Premessa: che cosa stiamo davvero misurando
+TESTO_PREMESSA_PERCORSI = tr("## Premessa: che cosa stiamo davvero misurando\n\nL'idrogeno non è un obiettivo, è uno strumento. L'obiettivo è ridurre le emissioni\ndel territorio, e rispetto a quell'obiettivo l'idrogeno occupa una posizione precisa\ne circoscritta.\n\nLa gerarchia degli interventi di decarbonizzazione è ormai consolidata e non è\nopinabile. Al primo posto sta la riduzione dei consumi — isolare gli edifici,\nefficientare i processi, evitare gli sprechi — perché l'energia che non si consuma\nnon va né prodotta né trasportata. Al secondo posto sta l'**elettrificazione\ndiretta**: pompe di calore per il riscaldamento, veicoli a batteria per la mobilità\nurbana, forni elettrici e a induzione per i processi industriali che lo consentono.\nÈ la strada più efficiente, la più matura e quasi sempre la meno costosa.\n\nL'idrogeno viene dopo, e serve a coprire quello che resta: il **tratto finale della\ndecarbonizzazione**, i settori in cui l'elettrificazione incontra limiti fisici o\nchimici insuperabili. Sono una minoranza dei consumi complessivi, ma sono anche i\npiù difficili da abbattere, ed è per questo che meritano uno strumento dedicato.\nImpiegare idrogeno dove la batteria o la pompa di calore arrivano altrettanto bene\nnon accelera la transizione: la rallenta, perché consuma energia rinnovabile\npreziosa per ottenere un risultato che si sarebbe ottenuto con un terzo di quella\nstessa energia.\n\n### Perché questa analisi vale anche se l'idrogeno non serve\n\nC'è una conseguenza di questo ragionamento che conviene rendere esplicita fin\ndall'inizio, perché cambia il senso di tutto il documento.\n\nL'idrogeno rinnovabile si produce con elettricità rinnovabile: non esiste idrogeno\nverde senza un impianto fotovoltaico, eolico o idroelettrico che lo alimenti, e in\nquantità considerevoli, dato che ogni chilogrammo ne richiede una cinquantina di\nkilowattora. Ne discende che **misurare la capacità di un territorio di produrre\nidrogeno equivale a misurare la sua capacità di produrre energia rinnovabile**, e\nquindi la sua possibilità di decarbonizzarsi con qualunque tecnologia.\n\nLe rilevazioni che seguono censiscono superfici disponibili, capacità residua della\nrete elettrica, consumi termici degli edifici pubblici, percorrenze e costi delle\nflotte comunali, processi industriali energivori. Sono le stesse informazioni\nche servono per un piano di elettrificazione, per un Piano d'Azione per l'Energia\nSostenibile e il Clima, per una comunità energetica rinnovabile o per la\nprogrammazione degli interventi sul patrimonio edilizio.\n\nSe al termine dell'analisi risulterà che sul territorio l'idrogeno non ha un impiego\nsensato — esito legittimo e in molti casi corretto — il Comune non si troverà con un\ndocumento inutile, ma con la mappa della propria capacità di produrre energia pulita\ne con l'ordine di priorità degli interventi che la rendono realizzabile. Il valore\ndi questo Action Plan non dipende dal fatto che l'idrogeno risulti conveniente:\ndipende dal fatto che la risposta, qualunque sia, poggi su dati verificabili anziché\nsu aspettative.\n")
 
-L'idrogeno non è un obiettivo, è uno strumento. L'obiettivo è ridurre le emissioni
-del territorio, e rispetto a quell'obiettivo l'idrogeno occupa una posizione precisa
-e circoscritta.
-
-La gerarchia degli interventi di decarbonizzazione è ormai consolidata e non è
-opinabile. Al primo posto sta la riduzione dei consumi — isolare gli edifici,
-efficientare i processi, evitare gli sprechi — perché l'energia che non si consuma
-non va né prodotta né trasportata. Al secondo posto sta l'**elettrificazione
-diretta**: pompe di calore per il riscaldamento, veicoli a batteria per la mobilità
-urbana, forni elettrici e a induzione per i processi industriali che lo consentono.
-È la strada più efficiente, la più matura e quasi sempre la meno costosa.
-
-L'idrogeno viene dopo, e serve a coprire quello che resta: il **tratto finale della
-decarbonizzazione**, i settori in cui l'elettrificazione incontra limiti fisici o
-chimici insuperabili. Sono una minoranza dei consumi complessivi, ma sono anche i
-più difficili da abbattere, ed è per questo che meritano uno strumento dedicato.
-Impiegare idrogeno dove la batteria o la pompa di calore arrivano altrettanto bene
-non accelera la transizione: la rallenta, perché consuma energia rinnovabile
-preziosa per ottenere un risultato che si sarebbe ottenuto con un terzo di quella
-stessa energia.
-
-### Perché questa analisi vale anche se l'idrogeno non serve
-
-C'è una conseguenza di questo ragionamento che conviene rendere esplicita fin
-dall'inizio, perché cambia il senso di tutto il documento.
-
-L'idrogeno rinnovabile si produce con elettricità rinnovabile: non esiste idrogeno
-verde senza un impianto fotovoltaico, eolico o idroelettrico che lo alimenti, e in
-quantità considerevoli, dato che ogni chilogrammo ne richiede una cinquantina di
-kilowattora. Ne discende che **misurare la capacità di un territorio di produrre
-idrogeno equivale a misurare la sua capacità di produrre energia rinnovabile**, e
-quindi la sua possibilità di decarbonizzarsi con qualunque tecnologia.
-
-Le rilevazioni che seguono censiscono superfici disponibili, capacità residua della
-rete elettrica, consumi termici degli edifici pubblici, percorrenze e costi delle
-flotte comunali, processi industriali energivori. Sono le stesse informazioni
-che servono per un piano di elettrificazione, per un Piano d'Azione per l'Energia
-Sostenibile e il Clima, per una comunità energetica rinnovabile o per la
-programmazione degli interventi sul patrimonio edilizio.
-
-Se al termine dell'analisi risulterà che sul territorio l'idrogeno non ha un impiego
-sensato — esito legittimo e in molti casi corretto — il Comune non si troverà con un
-documento inutile, ma con la mappa della propria capacità di produrre energia pulita
-e con l'ordine di priorità degli interventi che la rendono realizzabile. Il valore
-di questo Action Plan non dipende dal fatto che l'idrogeno risulti conveniente:
-dipende dal fatto che la risposta, qualunque sia, poggi su dati verificabili anziché
-su aspettative.
-"""
-
-TESTO_PERCORSO_A_INTRO = """## Percorso A - La domanda di idrogeno
-
-Il percorso A risponde a una sola domanda: sul territorio comunale esiste qualcuno
-che ha bisogno di idrogeno, e per ragioni che nessuna altra tecnologia soddisfa?
-
-L'idrogeno non è un combustibile migliore degli altri: è un vettore costoso da
-produrre, difficile da stoccare e soggetto a perdite di efficienza a ogni
-passaggio. Cercare la domanda significa quindi separare i casi in cui l'idrogeno è
-necessario da quelli in cui sarebbe solo una scelta insostenibile, e il criterio di
-separazione non è l'ambizione dell'amministrazione ma la termodinamica.
-
-L'analisi si articola in tre rilevazioni, condotte con altrettanti strumenti
-del Toolkit:
-
-| Strumento | Oggetto | Domanda a cui risponde |
-| --- | --- | --- |
-| Tool 2.1 | Industria Hard-to-Abate | quali processi non possono fare a meno della molecola |
-| Tool 2.2 | Flotte e mobilità | quali mezzi la batteria non riesce a servire |
-| Tool 2.4 | Fabbisogno termico | se il riscaldamento pubblico rientri fra gli usi sensati |
-
-Le tre rilevazioni restituiscono volumi molto diversi fra loro, e il confronto
-finale fra le componenti dice quale sarà la vera natura del progetto comunale.
-"""
+TESTO_PERCORSO_A_INTRO = tr("## Percorso A - La domanda di idrogeno\n\nIl percorso A risponde a una sola domanda: sul territorio comunale esiste qualcuno\nche ha bisogno di idrogeno, e per ragioni che nessuna altra tecnologia soddisfa?\n\nL'idrogeno non è un combustibile migliore degli altri: è un vettore costoso da\nprodurre, difficile da stoccare e soggetto a perdite di efficienza a ogni\npassaggio. Cercare la domanda significa quindi separare i casi in cui l'idrogeno è\nnecessario da quelli in cui sarebbe solo una scelta insostenibile, e il criterio di\nseparazione non è l'ambizione dell'amministrazione ma la termodinamica.\n\nL'analisi si articola in tre rilevazioni, condotte con altrettanti strumenti\ndel Toolkit:\n\n| Strumento | Oggetto | Domanda a cui risponde |\n| --- | --- | --- |\n| Tool 2.1 | Industria Hard-to-Abate | quali processi non possono fare a meno della molecola |\n| Tool 2.2 | Flotte e mobilità | quali mezzi la batteria non riesce a servire |\n| Tool 2.4 | Fabbisogno termico | se il riscaldamento pubblico rientri fra gli usi sensati |\n\nLe tre rilevazioni restituiscono volumi molto diversi fra loro, e il confronto\nfinale fra le componenti dice quale sarà la vera natura del progetto comunale.\n")
 
 
 
-TESTO_PERCORSO_C_INTRO = """## Percorso C - Il transito e la logistica
+TESTO_PERCORSO_C_INTRO = tr("## Percorso C - Il transito e la logistica\n\nI primi due percorsi guardano dentro i confini comunali: chi consuma, chi può\nprodurre. Il terzo guarda a chi passa.\n\nUn nodo logistico non deve avere né industrie energivore né grandi superfici per\navere un ruolo nella filiera dell'idrogeno: gli basta trovarsi lungo una direttrice\npercorsa da mezzi pesanti che, per obbligo normativo, dovranno rifornirsi da\nqualche parte. È una domanda che non appartiene al territorio ma lo attraversa, e\nche si cattura soltanto se c'è una stazione dove fermarsi.\n\nLa differenza rispetto ai percorsi precedenti è sostanziale. La domanda locale si\nconosce, si contratta e si pianifica; quella di transito si stima, dipende da come\naltri costruiscono la propria rete e va contesa. Il regolamento europeo **AFIR**\nimpone una stazione di rifornimento a idrogeno ogni duecento chilometri lungo la\nrete centrale TEN-T entro il 2030: chi si colloca in un vuoto di quella maglia ha\nun vantaggio che nessun altro fattore locale può replicare, ma è un vantaggio che\nsi esaurisce nel momento in cui qualcun altro lo colma per primo.\n\nL'analisi procede in due passaggi: la valutazione della vocazione del nodo, e il\ndimensionamento della stazione che quella vocazione giustificherebbe.\n")
 
-I primi due percorsi guardano dentro i confini comunali: chi consuma, chi può
-produrre. Il terzo guarda a chi passa.
-
-Un nodo logistico non deve avere né industrie energivore né grandi superfici per
-avere un ruolo nella filiera dell'idrogeno: gli basta trovarsi lungo una direttrice
-percorsa da mezzi pesanti che, per obbligo normativo, dovranno rifornirsi da
-qualche parte. È una domanda che non appartiene al territorio ma lo attraversa, e
-che si cattura soltanto se c'è una stazione dove fermarsi.
-
-La differenza rispetto ai percorsi precedenti è sostanziale. La domanda locale si
-conosce, si contratta e si pianifica; quella di transito si stima, dipende da come
-altri costruiscono la propria rete e va contesa. Il regolamento europeo **AFIR**
-impone una stazione di rifornimento a idrogeno ogni duecento chilometri lungo la
-rete centrale TEN-T entro il 2030: chi si colloca in un vuoto di quella maglia ha
-un vantaggio che nessun altro fattore locale può replicare, ma è un vantaggio che
-si esaurisce nel momento in cui qualcun altro lo colma per primo.
-
-L'analisi procede in due passaggi: la valutazione della vocazione del nodo, e il
-dimensionamento della stazione che quella vocazione giustificherebbe.
-"""
-
-TESTO_TRANSITO_PREDEFINITO = """### Vocazione al transito (Tool 2.7)
-
-La posizione di un Comune lungo le direttrici di traffico non è un dato che
-l'amministrazione può modificare: è una condizione data, che si sfrutta o si
-ignora. Quello che l'amministrazione può fare è riconoscerla per tempo e
-predisporre gli strumenti urbanistici perché, quando un operatore cercherà un sito,
-il territorio sia pronto e non debba avviare una variante.
-"""
+TESTO_TRANSITO_PREDEFINITO = tr("### Vocazione al transito (Tool 2.7)\n\nLa posizione di un Comune lungo le direttrici di traffico non è un dato che\nl'amministrazione può modificare: è una condizione data, che si sfrutta o si\nignora. Quello che l'amministrazione può fare è riconoscerla per tempo e\npredisporre gli strumenti urbanistici perché, quando un operatore cercherà un sito,\nil territorio sia pronto e non debba avviare una variante.\n")
 
 
 
@@ -2193,40 +1654,28 @@ def _verifica_potenziale(riga) -> str:
 
     if tgm is not None:
         if tgm >= TGM_DIRETTRICE:
-            conferme.append(f"il traffico rilevato ({formatta_numero(tgm)} mezzi pesanti al "
-                            "giorno) colloca il nodo su una direttrice di attraversamento")
+            conferme.append(tr("il traffico rilevato ({a0} mezzi pesanti al giorno) colloca il nodo su una direttrice di attraversamento").format(a0=formatta_numero(tgm)))
         elif tgm < TGM_MINIMO:
-            smentite.append(f"il traffico effettivamente rilevato è di "
-                            f"{formatta_numero(tgm)} mezzi pesanti al giorno, sotto la "
-                            "soglia che sostiene una stazione di rifornimento")
+            smentite.append(tr("il traffico effettivamente rilevato è di {a0} mezzi pesanti al giorno, sotto la soglia che sostiene una stazione di rifornimento").format(a0=formatta_numero(tgm)))
 
     if vero(riga.get("T27_FLAG_AFIR_GAP")):
-        conferme.append("il sito colma un vuoto della rete AFIR, quindi la domanda è "
-                        "sostenuta da un obbligo normativo e non solo dal mercato")
+        conferme.append(tr("il sito colma un vuoto della rete AFIR, quindi la domanda è sostenuta da un obbligo normativo e non solo dal mercato"))
     if vero(riga.get("T27_FLAG_HUB_MERCI")):
-        conferme.append("la presenza di hub merci entro cinque chilometri rende la domanda "
-                        "concentrata e contrattualizzabile")
+        conferme.append(tr("la presenza di hub merci entro cinque chilometri rende la domanda concentrata e contrattualizzabile"))
     if vero(riga.get("T27_FLAG_SINERGIA_HTA")):
-        conferme.append("la contiguità con un distretto Hard-to-Abate consente di "
-                        "condividere produzione e stoccaggio con l'utenza industriale")
+        conferme.append(tr("la contiguità con un distretto Hard-to-Abate consente di condividere produzione e stoccaggio con l'utenza industriale"))
 
     if not is_vuoto(riga.get("T27_FLAG_AREE_700BAR")) and not vero(riga.get("T27_FLAG_AREE_700BAR")):
-        smentite.append("il piano regolatore non individua aree compatibili con lo "
-                        "stoccaggio ad alta pressione, e senza quelle nessun progetto "
-                        "arriva in fondo all'iter autorizzativo")
+        smentite.append(tr("il piano regolatore non individua aree compatibili con lo stoccaggio ad alta pressione, e senza quelle nessun progetto arriva in fondo all'iter autorizzativo"))
 
     if not conferme and not smentite:
         return ""
 
     out = ["#### Verifica del potenziale stimato", "",
-           f"Il questionario 1.2 ha attribuito al percorso C un punteggio di "
-           f"{formatta_numero(punteggio_12)}, sufficiente ad aprirlo. Quel punteggio "
-           "misura però un potenziale, stimato su caratteristiche generali del "
-           "territorio; il questionario 2.7 verifica se quel potenziale regga l'esame "
-           "dei dati puntuali, e può contraddirlo.", ""]
+           tr("Il questionario 1.2 ha attribuito al percorso C un punteggio di {a0}, sufficiente ad aprirlo. Quel punteggio misura però un potenziale, stimato su caratteristiche generali del territorio; il questionario 2.7 verifica se quel potenziale regga l'esame dei dati puntuali, e può contraddirlo.").format(a0=formatta_numero(punteggio_12)), ""]
 
     if conferme:
-        out.append("**La verifica conferma il potenziale** per le seguenti ragioni:")
+        out.append(tr("**La verifica conferma il potenziale** per le seguenti ragioni:"))
         out += [f"- {c}" for c in conferme]
         out.append("")
     if smentite:
@@ -2235,20 +1684,11 @@ def _verifica_potenziale(riga) -> str:
         out.append("")
 
     if smentite and not conferme:
-        out.append("Nessun elemento rilevato dal 2.7 sostiene il potenziale stimato in fase "
-                   "di screening. **Il percorso C va considerato chiuso**, nonostante il "
-                   "punteggio iniziale: proseguire significherebbe dimensionare "
-                   "un'infrastruttura su una domanda che i dati non confermano. Le risorse "
-                   "vanno indirizzate sugli altri percorsi.")
+        out.append(tr("Nessun elemento rilevato dal 2.7 sostiene il potenziale stimato in fase di screening. **Il percorso C va considerato chiuso**, nonostante il punteggio iniziale: proseguire significherebbe dimensionare un'infrastruttura su una domanda che i dati non confermano. Le risorse vanno indirizzate sugli altri percorsi."))
     elif smentite and conferme:
-        out.append("Il quadro è misto: esistono ragioni fondate per proseguire, ma anche "
-                   "ostacoli che vanno rimossi prima di impegnare risorse. Nessuno dei "
-                   "rilievi è insuperabile, tutti richiedono però un'azione preventiva "
-                   "dell'amministrazione, che è precisamente ciò che il piano d'azione "
-                   "deve programmare.")
+        out.append(tr("Il quadro è misto: esistono ragioni fondate per proseguire, ma anche ostacoli che vanno rimossi prima di impegnare risorse. Nessuno dei rilievi è insuperabile, tutti richiedono però un'azione preventiva dell'amministrazione, che è precisamente ciò che il piano d'azione deve programmare."))
     else:
-        out.append("La verifica di merito conferma quanto stimato in fase di screening: il "
-                   "percorso può procedere al dimensionamento senza riserve preliminari.")
+        out.append(tr("La verifica di merito conferma quanto stimato in fase di screening: il percorso può procedere al dimensionamento senza riserve preliminari."))
     out.append("")
     return "\n".join(out)
 
@@ -2277,62 +1717,31 @@ def sezione_transito(riga) -> str:
                 f"| Traffico giornaliero medio di mezzi pesanti | {formatta_numero(tgm)} mezzi/giorno |",
                 f"| Transiti annui | {formatta_numero(annui)} mezzi/anno |"]
         if snam is not None and snam > 0:
-            out.append(f"| Distanza dalla dorsale di trasporto | {formatta_numero(snam)} km |")
+            out.append(tr("| Distanza dalla dorsale di trasporto | {a0} km |").format(a0=formatta_numero(snam)))
         elif snam is not None:
-            out.append("| Distanza dalla dorsale di trasporto | da confermare "
-                       "(indicata come 0 km) |")
+            out.append(tr("| Distanza dalla dorsale di trasporto | da confermare (indicata come 0 km) |"))
         out.append("")
 
         if tgm >= TGM_DIRETTRICE:
-            out.append(f"Con {formatta_numero(tgm)} mezzi pesanti al giorno il nodo si "
-                       "colloca su una **direttrice di attraversamento**. Il volume di "
-                       "traffico è sufficiente a sostenere una stazione di rifornimento; "
-                       "resta da stimare quanta parte di quel flusso si riesce "
-                       "effettivamente a intercettare.")
+            out.append(tr("Con {a0} mezzi pesanti al giorno il nodo si colloca su una **direttrice di attraversamento**. Il volume di traffico è sufficiente a sostenere una stazione di rifornimento; resta da stimare quanta parte di quel flusso si riesce effettivamente a intercettare.").format(a0=formatta_numero(tgm)))
         elif tgm >= TGM_MINIMO:
-            out.append(f"I {formatta_numero(tgm)} mezzi al giorno collocano il nodo in una "
-                       "**fascia intermedia**. Il traffico da solo non basta a giustificare "
-                       "una stazione, ma può concorrere insieme ad altre componenti: una "
-                       "flotta locale, un'utenza industriale, un hub logistico. La "
-                       "stazione, se si farà, non sarà di puro transito.")
+            out.append(tr("I {a0} mezzi al giorno collocano il nodo in una **fascia intermedia**. Il traffico da solo non basta a giustificare una stazione, ma può concorrere insieme ad altre componenti: una flotta locale, un'utenza industriale, un hub logistico. La stazione, se si farà, non sarà di puro transito.").format(a0=formatta_numero(tgm)))
         else:
-            out.append(f"Con {formatta_numero(tgm)} mezzi al giorno **il traffico non "
-                       "sostiene una stazione di rifornimento**. Non è un limite del "
-                       "territorio ma una sua caratteristica: la vocazione al transito "
-                       "richiede volumi che qui non ci sono, e le risorse rendono di più "
-                       "sugli altri due percorsi.")
+            out.append(tr("Con {a0} mezzi al giorno **il traffico non sostiene una stazione di rifornimento**. Non è un limite del territorio ma una sua caratteristica: la vocazione al transito richiede volumi che qui non ci sono, e le risorse rendono di più sugli altri due percorsi.").format(a0=formatta_numero(tgm)))
         out.append("")
 
     # --- fattori qualificanti
     fattori = [
-        ("T27_FLAG_AFIR_GAP", "Colma un vuoto della rete AFIR",
-         "È il fattore singolo più rilevante di questa sezione. Il regolamento "
-         f"europeo impone una stazione ogni {formatta_numero(DISTANZA_AFIR_KM)} km "
-         "lungo la rete centrale TEN-T entro il 2030: dove quella maglia ha un "
-         "vuoto, la domanda non dipende dalle scelte commerciali degli operatori "
-         "ma da un obbligo di legge. È anche la condizione che rende accessibili i "
-         "canali di finanziamento europei dedicati alle infrastrutture di "
-         "rifornimento."),
+        ("T27_FLAG_AFIR_GAP", tr("Colma un vuoto della rete AFIR"),
+         tr("È il fattore singolo più rilevante di questa sezione. Il regolamento europeo impone una stazione ogni {a0} km lungo la rete centrale TEN-T entro il 2030: dove quella maglia ha un vuoto, la domanda non dipende dalle scelte commerciali degli operatori ma da un obbligo di legge. È anche la condizione che rende accessibili i canali di finanziamento europei dedicati alle infrastrutture di rifornimento.").format(a0=formatta_numero(DISTANZA_AFIR_KM))),
         ("T27_FLAG_HUB_MERCI", "Hub merci o interporti entro 5 km",
-         "Cambia la natura della domanda: i mezzi che fanno capo a un interporto "
-         "rientrano in deposito con regolarità, quindi la quota catturabile è molto "
-         "più alta di quella di un nodo attraversato da traffico occasionale. Una "
-         "domanda che rientra è una domanda contrattualizzabile."),
+         tr("Cambia la natura della domanda: i mezzi che fanno capo a un interporto rientrano in deposito con regolarità, quindi la quota catturabile è molto più alta di quella di un nodo attraversato da traffico occasionale. Una domanda che rientra è una domanda contrattualizzabile.")),
         ("T27_FLAG_SINERGIA_HTA", "Distretto Hard-to-Abate confinante",
-         "Apre la possibilità di condividere produzione e stoccaggio con l'utenza "
-         "industriale invece di costruirli per la sola stazione. È la "
-         "configurazione economicamente più solida, perché ripartisce i costi fissi "
-         "su due domande diverse e complementari: l'industria consuma in modo "
-         "costante, il transito a picchi."),
+         tr("Apre la possibilità di condividere produzione e stoccaggio con l'utenza industriale invece di costruirli per la sola stazione. È la configurazione economicamente più solida, perché ripartisce i costi fissi su due domande diverse e complementari: l'industria consuma in modo costante, il transito a picchi.")),
         ("T27_FLAG_ACCORDI_FILIERA", "Accordi di filiera già attivi",
-         "Indica che gli operatori del territorio si parlano già. È un capitale "
-         "relazionale che accorcia i tempi: la parte più lenta di questi progetti "
-         "non è la costruzione ma la costruzione del consenso fra chi dovrà usarli."),
-        ("T27_FLAG_PUMS", "Idrogeno nella pianificazione della mobilità",
-         "Se i corridoi e le aree per il rifornimento sono già negli strumenti "
-         "urbanistici, l'iter autorizzativo si accorcia di anni. In caso contrario "
-         "è il primo intervento da programmare, perché non costa nulla e va fatto "
-         "comunque prima di qualunque investimento."),
+         tr("Indica che gli operatori del territorio si parlano già. È un capitale relazionale che accorcia i tempi: la parte più lenta di questi progetti non è la costruzione ma la costruzione del consenso fra chi dovrà usarli.")),
+        ("T27_FLAG_PUMS", tr("Idrogeno nella pianificazione della mobilità"),
+         tr("Se i corridoi e le aree per il rifornimento sono già negli strumenti urbanistici, l'iter autorizzativo si accorcia di anni. In caso contrario è il primo intervento da programmare, perché non costa nulla e va fatto comunque prima di qualunque investimento.")),
     ]
     presenti = [(et, testo) for col, et, testo in fattori
                 if col in riga.index and vero(riga[col])]
@@ -2347,9 +1756,7 @@ def sezione_transito(riga) -> str:
 
     if assenti:
         out.append("#### Fattori non presenti")
-        out.append("Le condizioni che seguono non ricorrono sul territorio. Non sono "
-                   "preclusive, ma la loro assenza va messa in conto quando si valuta "
-                   "quanta parte del traffico la stazione riuscirà a catturare.")
+        out.append(tr("Le condizioni che seguono non ricorrono sul territorio. Non sono preclusive, ma la loro assenza va messa in conto quando si valuta quanta parte del traffico la stazione riuscirà a catturare."))
         out += [f"- {et}" for et, _ in assenti]
         out.append("")
 
@@ -2388,9 +1795,7 @@ def _lettura_punteggi(scores) -> str:
         return ""
 
     out = ["#### Punteggi di valutazione", "",
-           "Ogni dimensione è misurata su una scala propria: la colonna della quota "
-           "riporta il punteggio come percentuale del massimo ottenibile, ed è quella da "
-           "leggere per confrontarle fra loro.", ""]
+           tr("Ogni dimensione è misurata su una scala propria: la colonna della quota riporta il punteggio come percentuale del massimo ottenibile, ed è quella da leggere per confrontarle fra loro."), ""]
     out += ["| Dimensione | Punteggio | Quota del massimo |", "| --- | --- | --- |"]
     quote = {}
     for colonna, valore_ in validi.items():
@@ -2406,15 +1811,11 @@ def _lettura_punteggi(scores) -> str:
     deboli = [ETICHETTE_SCORE[k] for k, q in quote.items() if q <= QUOTA_SCORE_DEBOLE]
 
     if forti:
-        out.append("Le dimensioni che raggiungono almeno i due terzi del punteggio "
-                   "ottenibile sono: " + ", ".join(f.lower() for f in forti) + ".")
+        out.append(tr("Le dimensioni che raggiungono almeno i due terzi del punteggio ottenibile sono: ") + ", ".join(f.lower() for f in forti) + ".")
         out.append("")
     if deboli:
-        out.append("Restano sotto un terzo del massimo: " +
-                   ", ".join(d.lower() for d in deboli) + ". Su queste dimensioni le "
-                   "conclusioni della sezione successiva vanno prese con cautela, perché "
-                   "poggiano su condizioni che l'analisi non ha trovato pienamente "
-                   "verificate.")
+        out.append(tr("Restano sotto un terzo del massimo: ") +
+                   ", ".join(d.lower() for d in deboli) + tr(". Su queste dimensioni le conclusioni della sezione successiva vanno prese con cautela, perché poggiano su condizioni che l'analisi non ha trovato pienamente verificate."))
         out.append("")
 
     # --- confronto fra capacità tecnica e capacità amministrativa
@@ -2423,43 +1824,25 @@ def _lettura_punteggi(scores) -> str:
     if gov is not None and tecniche:
         media_tec = sum(tecniche) / len(tecniche)
         if gov < media_tec - 0.2:
-            out.append(f"La governance si ferma al {decimale(gov * 100)}% del "
-                       f"massimo, contro il {decimale(media_tec * 100)}% medio "
-                       "delle dimensioni tecniche. **Il territorio ha le caratteristiche "
-                       "fisiche adatte ma non ancora gli strumenti amministrativi per "
-                       "valorizzarle.** È lo scarto più facile da colmare fra quelli "
-                       "possibili, perché dipende interamente da decisioni dell'ente e non "
-                       "richiede investimenti: inserire l'idrogeno negli strumenti di "
-                       "pianificazione e individuare le aree costa tempo, non denaro.")
+            out.append(tr("La governance si ferma al {a0}% del massimo, contro il {a1}% medio delle dimensioni tecniche. **Il territorio ha le caratteristiche fisiche adatte ma non ancora gli strumenti amministrativi per valorizzarle.** È lo scarto più facile da colmare fra quelli possibili, perché dipende interamente da decisioni dell'ente e non richiede investimenti: inserire l'idrogeno negli strumenti di pianificazione e individuare le aree costa tempo, non denaro.").format(a0=decimale(gov * 100), a1=decimale(media_tec * 100)))
         elif media_tec < gov - 0.2:
             # La media delle dimensioni tecniche comprende i flussi di traffico:
             # dirla senza nominarla contraddiceva il paragrafo precedente, che
             # poteva avere appena dichiarato il traffico al massimo del punteggio.
             forti_tec = [ETICHETTE_SCORE[k] for k, q in quote.items()
                          if k != "T27_SCORE_GOV" and q >= QUOTA_SCORE_FORTE]
-            frase = (f"La governance raggiunge {percentuale(gov * 100)} del massimo, "
-                     f"contro una media {percentuale_di(media_tec * 100)} sulle tre "
-                     "dimensioni tecniche. **L'amministrazione è più pronta del "
-                     "territorio.**")
+            frase = (tr("La governance raggiunge {a0} del massimo, contro una media {a1} sulle tre dimensioni tecniche. **L'amministrazione è più pronta del territorio.**").format(a0=percentuale(gov * 100), a1=percentuale_di(media_tec * 100)))
             if forti_tec:
-                frase += (" Il confronto è però su una media: "
+                frase += (tr(" Il confronto è però su una media: ")
                           + ", ".join(f.lower() for f in forti_tec)
                           + (" resta una dimensione forte"
                              if len(forti_tec) == 1 else " restano dimensioni forti")
-                          + ", e su quella il nodo regge. Lo scarto si concentra "
-                          "sulle altre, che vanno colmate prima del "
-                          "dimensionamento.")
+                          + tr(", e su quella il nodo regge. Lo scarto si concentra sulle altre, che vanno colmate prima del dimensionamento."))
             else:
-                frase += (" È una capacità che conviene indirizzare sugli altri percorsi, "
-                          "dove le condizioni fisiche sono più favorevoli, oppure sulla "
-                          "cooperazione con i Comuni limitrofi: la preparazione "
-                          "amministrativa è la risorsa più scarsa di questi progetti e "
-                          "sprecarla su un nodo debole sarebbe un peccato.")
+                frase += (tr(" È una capacità che conviene indirizzare sugli altri percorsi, dove le condizioni fisiche sono più favorevoli, oppure sulla cooperazione con i Comuni limitrofi: la preparazione amministrativa è la risorsa più scarsa di questi progetti e sprecarla su un nodo debole sarebbe un peccato."))
             out.append(frase)
         else:
-            out.append("Capacità tecnica e capacità amministrativa sono allineate: il "
-                       "territorio e l'ente procedono allo stesso passo, che è la "
-                       "condizione in cui i progetti arrivano in fondo.")
+            out.append(tr("Capacità tecnica e capacità amministrativa sono allineate: il territorio e l'ente procedono allo stesso passo, che è la condizione in cui i progetti arrivano in fondo."))
         out.append("")
     return "\n".join(out)
 
@@ -2481,38 +1864,20 @@ def verifica_coerenza_configurazione(riga) -> str:
     q_gov = _quota_score("T27_SCORE_GOV", numero(riga.get("T27_SCORE_GOV")))
 
     if "transito" in config and q_flussi is not None and q_flussi <= QUOTA_SCORE_DEBOLE:
-        rilievi.append(f"La configurazione scelta è di **puro transito**, ma il punteggio "
-                       f"sui flussi di traffico raggiunge solo il "
-                       f"{decimale(q_flussi * 100)}% del massimo. La stazione "
-                       "sarebbe dimensionata su una domanda di attraversamento che il "
-                       "questionario non conferma: conviene verificare i dati di traffico "
-                       "con il gestore stradale prima di procedere.")
+        rilievi.append(tr("La configurazione scelta è di **puro transito**, ma il punteggio sui flussi di traffico raggiunge solo il {a0}% del massimo. La stazione sarebbe dimensionata su una domanda di attraversamento che il questionario non conferma: conviene verificare i dati di traffico con il gestore stradale prima di procedere.").format(a0=decimale(q_flussi * 100)))
 
     if ("hub" in config or "intermodale" in config) and q_infra is not None \
             and q_infra <= QUOTA_SCORE_DEBOLE:
-        rilievi.append(f"La configurazione **hub intermodale** presuppone un contorno "
-                       f"logistico che il punteggio sulle infrastrutture non rileva "
-                       f"({decimale(q_infra * 100)}% del massimo). Va verificato "
-                       "che gli operatori a cui la stazione si rivolge esistano davvero "
-                       "sul territorio.")
+        rilievi.append(tr("La configurazione **hub intermodale** presuppone un contorno logistico che il punteggio sulle infrastrutture non rileva ({a0}% del massimo). Va verificato che gli operatori a cui la stazione si rivolge esistano davvero sul territorio.").format(a0=decimale(q_infra * 100)))
 
     if ("valley" in config or "integrata" in config):
         prod = numero(riga.get("T26_PRODUZIONE_H2_TON_ANNO"))
         hta = vero(riga.get("T27_FLAG_SINERGIA_HTA"))
         if not prod and not hta:
-            rilievi.append("La configurazione **valley integrata** presuppone una "
-                           "produzione locale o un distretto industriale con cui "
-                           "condividere gli impianti: nessuna delle due condizioni risulta "
-                           "dai questionari. Senza, la stazione sostiene da sola costi "
-                           "dimensionati per essere ripartiti.")
+            rilievi.append(tr("La configurazione **valley integrata** presuppone una produzione locale o un distretto industriale con cui condividere gli impianti: nessuna delle due condizioni risulta dai questionari. Senza, la stazione sostiene da sola costi dimensionati per essere ripartiti."))
 
     if q_gov is not None and q_gov <= QUOTA_SCORE_DEBOLE:
-        rilievi.append(f"Il punteggio di governance si ferma al "
-                       f"{decimale(q_gov * 100)}% del massimo. Qualunque sia la "
-                       "configurazione, il primo intervento da programmare è "
-                       "l'adeguamento degli strumenti di pianificazione: senza, il "
-                       "progetto si arena in fase autorizzativa a prescindere dai suoi "
-                       "meriti tecnici.")
+        rilievi.append(tr("Il punteggio di governance si ferma al {a0}% del massimo. Qualunque sia la configurazione, il primo intervento da programmare è l'adeguamento degli strumenti di pianificazione: senza, il progetto si arena in fase autorizzativa a prescindere dai suoi meriti tecnici.").format(a0=decimale(q_gov * 100)))
 
     if not rilievi:
         return ""
@@ -2522,18 +1887,7 @@ def verifica_coerenza_configurazione(riga) -> str:
     return "\n".join(out)
 
 
-TESTO_HRS_PREDEFINITO = """### Dimensionamento della stazione (Tool 2.8)
-
-Una stazione di rifornimento a idrogeno comprende compressori che portano il gas
-fino a 700 bar, un preraffreddamento a -40 °C richiesto dallo standard di erogazione
-e uno stoccaggio dimensionato per coprire le interruzioni di fornitura. Sono le voci
-che determinano l'investimento, e nessuna di esse dipende dal numero di mezzi
-serviti.
-
-I costi sono quindi in larga parte fissi: la stessa stazione che serve dieci mezzi
-al giorno ne può servire trenta con un aumento marginale di spesa. Il costo al
-chilogrammo dipende perciò più dalla saturazione che dal prezzo dell'impianto.
-"""
+TESTO_HRS_PREDEFINITO = tr("### Dimensionamento della stazione (Tool 2.8)\n\nUna stazione di rifornimento a idrogeno comprende compressori che portano il gas\nfino a 700 bar, un preraffreddamento a -40 °C richiesto dallo standard di erogazione\ne uno stoccaggio dimensionato per coprire le interruzioni di fornitura. Sono le voci\nche determinano l'investimento, e nessuna di esse dipende dal numero di mezzi\nserviti.\n\nI costi sono quindi in larga parte fissi: la stessa stazione che serve dieci mezzi\nal giorno ne può servire trenta con un aumento marginale di spesa. Il costo al\nchilogrammo dipende perciò più dalla saturazione che dal prezzo dell'impianto.\n")
 
 
 def sezione_hrs(riga) -> str:
@@ -2556,8 +1910,7 @@ def sezione_hrs(riga) -> str:
     out = [testo_da_template("C28-hrs_intro_it.md", {}, TESTO_HRS_PREDEFINITO), ""]
 
     if not is_vuoto(orizzonte) and str(orizzonte).strip().lower() != "attuale":
-        testo_quota = (f", con una quota di veicoli a celle a combustibile del "
-                       f"{decimale(quota_fcev)}% sul circolante pesante"
+        testo_quota = (tr(", con una quota di veicoli a celle a combustibile del {a0}% sul circolante pesante").format(a0=decimale(quota_fcev))
                        if quota_fcev else "")
         out.append(f"Il dimensionamento è riferito all'orizzonte **{anno(orizzonte)}**"
                    + testo_quota + ".")
@@ -2585,18 +1938,9 @@ def sezione_hrs(riga) -> str:
     # --- conformità AFIR
     if capacita:
         if capacita >= CAPACITA_AFIR_KG_GIORNO:
-            out.append(f"Con {formatta_numero(capacita)} kg al giorno la stazione **soddisfa "
-                       "il requisito di capacità previsto dal regolamento AFIR** per le "
-                       "stazioni della rete centrale TEN-T, fissato a una tonnellata "
-                       "giornaliera. È la condizione per concorrere ai canali di "
-                       "finanziamento europei dedicati e per essere computata nella rete "
-                       "obbligatoria.")
+            out.append(tr("Con {a0} kg al giorno la stazione **soddisfa il requisito di capacità previsto dal regolamento AFIR** per le stazioni della rete centrale TEN-T, fissato a una tonnellata giornaliera. È la condizione per concorrere ai canali di finanziamento europei dedicati e per essere computata nella rete obbligatoria.").format(a0=formatta_numero(capacita)))
         else:
-            out.append(f"La capacità di {formatta_numero(capacita)} kg al giorno resta sotto "
-                       f"la tonnellata prevista dal regolamento AFIR per la rete centrale "
-                       "TEN-T. La stazione può servire una domanda locale, ma non concorre "
-                       "alla rete obbligatoria né ai canali di finanziamento a essa "
-                       "collegati: è una scelta legittima, purché consapevole.")
+            out.append(tr("La capacità di {a0} kg al giorno resta sotto la tonnellata prevista dal regolamento AFIR per la rete centrale TEN-T. La stazione può servire una domanda locale, ma non concorre alla rete obbligatoria né ai canali di finanziamento a essa collegati: è una scelta legittima, purché consapevole.").format(a0=formatta_numero(capacita)))
         out.append("")
 
     # --- economia
@@ -2615,61 +1959,33 @@ def sezione_hrs(riga) -> str:
         if breakeven is not None:
             litri = LITRI_DIESEL_PER_KG_H2
             equiv = breakeven / litri
-            out.append(f"Un chilogrammo di idrogeno percorre quanto circa "
-                       f"{formatta_numero(litri)} litri di gasolio: il prezzo di "
-                       f"{formatta_numero(breakeven)} Euro/kg equivale quindi a "
-                       f"{formatta_numero(equiv)} Euro per litro equivalente di gasolio.")
+            out.append(tr("Un chilogrammo di idrogeno percorre quanto circa {a0} litri di gasolio: il prezzo di {a1} Euro/kg equivale quindi a {a2} Euro per litro equivalente di gasolio.").format(a0=formatta_numero(litri), a1=formatta_numero(breakeven), a2=formatta_numero(equiv)))
             out.append("")
             if breakeven <= PREZZO_POMPA_SOSTENIBILE:
-                out.append("È un valore **competitivo**: a queste condizioni un operatore di "
-                           "trasporto non paga la conversione più di quanto pagherebbe il "
-                           "diesel, e la scelta smette di dipendere dagli incentivi.")
+                out.append(tr("È un valore **competitivo**: a queste condizioni un operatore di trasporto non paga la conversione più di quanto pagherebbe il diesel, e la scelta smette di dipendere dagli incentivi."))
             elif breakeven <= PREZZO_POMPA_CRITICO:
-                out.append("È un valore **sostenibile solo per chi ha un obbligo di "
-                           "decarbonizzazione**: le imprese soggette a vincoli lo "
-                           "accettano in alternativa a una sanzione, le altre scelgono "
-                           "il gasolio. La stazione regge se la clientela vincolata è "
-                           "prevalente, condizione da verificare prima di procedere.")
+                out.append(tr("È un valore **sostenibile solo per chi ha un obbligo di decarbonizzazione**: le imprese soggette a vincoli lo accettano in alternativa a una sanzione, le altre scelgono il gasolio. La stazione regge se la clientela vincolata è prevalente, condizione da verificare prima di procedere."))
             else:
-                out.append("È un valore **fuori mercato**. Nella maggior parte dei casi la "
-                           "causa non è il costo dell'impianto ma la sua saturazione: pochi "
-                           "mezzi al giorno spalmano i costi fissi su volumi troppo piccoli. "
-                           "Prima di rivedere la tecnologia conviene rivedere la domanda, "
-                           "cercando utenze aggiuntive o una collocazione diversa.")
+                out.append(tr("È un valore **fuori mercato**. Nella maggior parte dei casi la causa non è il costo dell'impianto ma la sua saturazione: pochi mezzi al giorno spalmano i costi fissi su volumi troppo piccoli. Prima di rivedere la tecnologia conviene rivedere la domanda, cercando utenze aggiuntive o una collocazione diversa."))
             out.append("")
 
     # --- vincoli fisici e coerenza con il territorio
     verifiche = []
     if area:
-        verifiche.append(f"Il decreto ministeriale 23 ottobre 2018 impone distanze di "
-                         f"sicurezza che si traducono in un lotto di almeno "
-                         f"**{formatta_numero(area)} m²**"
-                         + (". È una superficie che in ambito urbano è raramente "
-                            "disponibile senza una variante urbanistica: va individuata "
-                            "prima di ogni altra cosa."
+        verifiche.append(tr("Il decreto ministeriale 23 ottobre 2018 impone distanze di sicurezza che si traducono in un lotto di almeno **{a0} m²**").format(a0=formatta_numero(area))
+                         + (tr(". È una superficie che in ambito urbano è raramente disponibile senza una variante urbanistica: va individuata prima di ogni altra cosa.")
                             if area >= AREA_HRS_ATTENZIONE_MQ else
-                            ", superficie compatibile con un'area di servizio ordinaria."))
+                            tr(", superficie compatibile con un'area di servizio ordinaria.")))
     if not is_vuoto(riga.get("T27_FLAG_AREE_700BAR")) and not vero(riga.get("T27_FLAG_AREE_700BAR")):
-        verifiche.append("Dal questionario 2.7 non risultano aree a piano regolatore "
-                         "compatibili con lo stoccaggio a 700 bar. È il vincolo che più "
-                         "spesso blocca questi progetti in fase autorizzativa, e va "
-                         "affrontato con l'ufficio urbanistica prima di qualunque "
-                         "investimento progettuale.")
+        verifiche.append(tr("Dal questionario 2.7 non risultano aree a piano regolatore compatibili con lo stoccaggio a 700 bar. È il vincolo che più spesso blocca questi progetti in fase autorizzativa, e va affrontato con l'ufficio urbanistica prima di qualunque investimento progettuale."))
 
     prod_locale = numero(riga.get("T26_PRODUZIONE_H2_TON_ANNO"))
     if prod_locale and capacita:
         annuo = capacita * 365 / 1000
         if prod_locale >= annuo:
-            verifiche.append(f"La produzione locale prevista dal percorso B "
-                             f"({circa(prod_locale)} t/anno) copre interamente il "
-                             f"fabbisogno della stazione ({circa(annuo)} t/anno): "
-                             "la filiera si chiude sul territorio, senza trasporto della "
-                             "molecola e senza dipendenza da fornitori esterni.")
+            verifiche.append(tr("La produzione locale prevista dal percorso B ({a0} t/anno) copre interamente il fabbisogno della stazione ({a1} t/anno): la filiera si chiude sul territorio, senza trasporto della molecola e senza dipendenza da fornitori esterni.").format(a0=circa(prod_locale), a1=circa(annuo)))
         else:
-            verifiche.append(f"La produzione locale ({circa(prod_locale)} t/anno) "
-                             f"copre il {decimale(prod_locale / annuo * 100)}% del "
-                             "fabbisogno della stazione: la quota restante va acquistata "
-                             "all'esterno, con il costo di trasporto che ne consegue.")
+            verifiche.append(tr("La produzione locale ({a0} t/anno) copre il {a1}% del fabbisogno della stazione: la quota restante va acquistata all'esterno, con il costo di trasporto che ne consegue.").format(a0=circa(prod_locale), a1=decimale(prod_locale / annuo * 100)))
 
     if verifiche:
         out.append("#### Vincoli e verifiche")
@@ -2736,24 +2052,11 @@ def saldo_domanda_offerta(riga, dom) -> str:
            f"| Copertura della domanda | {decimale(copertura)}% |", ""]
 
     if saldo < 0:
-        out.append(f"La produzione locale copre {percentuale(copertura)} della domanda: "
-                   f"restano **{circa(abs(saldo))} tonnellate all'anno da "
-                   "approvvigionare fuori dal territorio comunale**. Su questo divario si "
-                   "misura la convenienza ad aggregarsi con i Comuni limitrofi e ad "
-                   "aderire a un progetto di scala sovracomunale: senza quelli, la quota mancante si "
-                   "acquista sul mercato a prezzi su cui l'ente non ha alcuna leva.")
+        out.append(tr("La produzione locale copre {a0} della domanda: restano **{a1} tonnellate all'anno da approvvigionare fuori dal territorio comunale**. Su questo divario si misura la convenienza ad aggregarsi con i Comuni limitrofi e ad aderire a un progetto di scala sovracomunale: senza quelli, la quota mancante si acquista sul mercato a prezzi su cui l'ente non ha alcuna leva.").format(a0=percentuale(copertura), a1=circa(abs(saldo))))
     elif saldo > 0:
-        out.append(f"La produzione simulata eccede la domanda locale di "
-                   f"**{circa(saldo)} tonnellate all'anno**. L'eccedenza va trattata come un "
-                   "rischio: un impianto che produce più di "
-                   "quanto il territorio consuma ha bisogno di un acquirente esterno "
-                   "contrattualizzato prima della costruzione, altrimenti lavora a carico "
-                   "parziale e il costo del chilogrammo sale in proporzione.")
+        out.append(tr("La produzione simulata eccede la domanda locale di **{a0} tonnellate all'anno**. L'eccedenza va trattata come un rischio: un impianto che produce più di quanto il territorio consuma ha bisogno di un acquirente esterno contrattualizzato prima della costruzione, altrimenti lavora a carico parziale e il costo del chilogrammo sale in proporzione.").format(a0=circa(saldo)))
     else:
-        out.append("Produzione e domanda si equivalgono. La configurazione è efficiente sulla "
-                   "carta e fragile nei fatti: basta che un utilizzatore si sfili perché "
-                   "l'impianto resti scoperto, quindi il dimensionamento va accompagnato "
-                   "da contratti di acquisto e non da previsioni.")
+        out.append(tr("Produzione e domanda si equivalgono. La configurazione è efficiente sulla carta e fragile nei fatti: basta che un utilizzatore si sfili perché l'impianto resti scoperto, quindi il dimensionamento va accompagnato da contratti di acquisto e non da previsioni."))
     out.append("")
     return "\n".join(out)
 
@@ -2763,13 +2066,7 @@ def _nota_flotta_elettrificabile(riga) -> str:
     _, grezzo, elettrificabile = flotta_da_contare(riga)
     if not (elettrificabile and grezzo):
         return ""
-    return ("> La flotta è stata esclusa dal totale deliberatamente. Il tool 2.2 ha "
-            f"calcolato {circa(grezzo)} t/anno di idrogeno per i mezzi analizzati, ma "
-            "ha anche concluso che per quegli stessi mezzi la batteria è praticabile. "
-            "Quel valore indica quanto idrogeno servirebbe qualora si scegliesse "
-            "l'idrogeno, e sommarlo qui significherebbe dimensionare un impianto su una "
-            "domanda che il piano raccomanda di non creare. La flotta rientra nel piano "
-            "come intervento di elettrificazione, da realizzare comunque e prima.")
+    return (tr("> La flotta è stata esclusa dal totale deliberatamente. Il tool 2.2 ha calcolato {a0} t/anno di idrogeno per i mezzi analizzati, ma ha anche concluso che per quegli stessi mezzi la batteria è praticabile. Quel valore indica quanto idrogeno servirebbe qualora si scegliesse l'idrogeno, e sommarlo qui significherebbe dimensionare un impianto su una domanda che il piano raccomanda di non creare. La flotta rientra nel piano come intervento di elettrificazione, da realizzare comunque e prima.").format(a0=circa(grezzo)))
 
 
 def bilancio_domanda(riga, ind, flotta, dom) -> str:
@@ -2779,18 +2076,11 @@ def bilancio_domanda(riga, ind, flotta, dom) -> str:
     if not dom:
         testo = ["### Bilancio della domanda", ""]
         if nota_flotta:
-            testo += ["Per questo Comune non risulta una domanda di idrogeno da "
-                      "soddisfare.", "", nota_flotta, "",
-                      "Resta da verificare la domanda industriale, che è l'unica componente "
-                      "continua su tutto l'anno e quindi quella che determina la "
-                      "sostenibilità di qualunque impianto."]
+            testo += [tr("Per questo Comune non risulta una domanda di idrogeno da soddisfare."), "", nota_flotta, "",
+                      tr("Resta da verificare la domanda industriale, che è l'unica componente continua su tutto l'anno e quindi quella che determina la sostenibilità di qualunque impianto.")]
         else:
             testo.append(
-                "Per questo Comune non è stato quantificato alcun fabbisogno di idrogeno. "
-                "L'analisi dei percorsi resta parziale finché i questionari sulla domanda "
-                "industriale e sulle flotte non vengono completati: senza un volume, "
-                "nessuna delle valutazioni successive su produzione e logistica può essere "
-                "dimensionata.")
+                tr("Per questo Comune non è stato quantificato alcun fabbisogno di idrogeno. L'analisi dei percorsi resta parziale finché i questionari sulla domanda industriale e sulle flotte non vengono completati: senza un volume, nessuna delle valutazioni successive su produzione e logistica può essere dimensionata."))
         return "\n".join(testo)
 
     kg_giorno = dom * 1000 / GIORNI_OPERATIVI
@@ -2801,22 +2091,14 @@ def bilancio_domanda(riga, ind, flotta, dom) -> str:
     quota_rfnbo = numero(riga.get("T26_QUOTA_RFNBO_PERC"))
 
     out = ["### Bilancio della domanda", ""]
-    out.append(f"Sommando le rilevazioni, la domanda potenziale complessiva del territorio "
-               f"ammonta a **{circa(dom)} tonnellate di idrogeno all'anno**, pari "
-               f"a circa {formatta_numero(kg_giorno)} kg al giorno su {GIORNI_OPERATIVI} "
-               "giorni operativi.")
+    out.append(tr("Sommando le rilevazioni, la domanda potenziale complessiva del territorio ammonta a **{a0} tonnellate di idrogeno all'anno**, pari a circa {a1} kg al giorno su {a2} giorni operativi.").format(a0=circa(dom), a1=formatta_numero(kg_giorno), a2=GIORNI_OPERATIVI))
     out.append("")
     if nota_flotta:
         out += [nota_flotta, ""]
 
     if ind and flotta:
         quota_ind = ind / (ind + flotta) * 100
-        out.append("Il valore somma due domande di natura diversa, che non si "
-                   "sovrappongono. La **domanda di processo** riguarda l'idrogeno impiegato "
-                   "dentro il ciclo produttivo delle imprese, come materia prima o come "
-                   "combustibile per il calore ad alta temperatura: non comprende i mezzi "
-                   "di quelle stesse aziende. La **domanda di mobilità** riguarda i "
-                   "veicoli, pubblici e privati, censiti separatamente.")
+        out.append(tr("Il valore somma due domande di natura diversa, che non si sovrappongono. La **domanda di processo** riguarda l'idrogeno impiegato dentro il ciclo produttivo delle imprese, come materia prima o come combustibile per il calore ad alta temperatura: non comprende i mezzi di quelle stesse aziende. La **domanda di mobilità** riguarda i veicoli, pubblici e privati, censiti separatamente."))
         out.append("")
         out += ["| Componente | Fabbisogno | Quota |", "| --- | --- | --- |",
                 f"| Processi industriali (Tool 2.1) | {circa(ind)} t/anno | "
@@ -2825,26 +2107,18 @@ def bilancio_domanda(riga, ind, flotta, dom) -> str:
                 f"{decimale(100 - quota_ind)}% |", ""]
 
         if quota_ind >= 70:
-            out.append("La domanda è **trainata dall'industria**: il progetto va costruito "
-                       "attorno agli utilizzatori privati, con il Comune nel ruolo di "
-                       "facilitatore autorizzativo e garante del percorso partecipativo "
-                       "più che di investitore diretto.")
+            out.append(tr("La domanda è **trainata dall'industria**: il progetto va costruito attorno agli utilizzatori privati, con il Comune nel ruolo di facilitatore autorizzativo e garante del percorso partecipativo più che di investitore diretto."))
         elif quota_ind <= 30:
-            out.append("La domanda è **trainata dalla flotta pubblica**: il Comune ha "
-                       "controllo diretto sull'utenza principale e può quindi impegnare "
-                       "volumi certi in sede di gara. È la configurazione che rende più "
-                       "semplice la bancabilità, perché elimina il rischio di mercato.")
+            out.append(tr("La domanda è **trainata dalla flotta pubblica**: il Comune ha controllo diretto sull'utenza principale e può quindi impegnare volumi certi in sede di gara. È la configurazione che rende più semplice la bancabilità, perché elimina il rischio di mercato."))
         else:
-            out.append("Domanda pubblica e privata si equivalgono: la configurazione più "
-                       "adatta è un accordo di programma che vincoli entrambe le componenti "
-                       "prima dell'investimento infrastrutturale.")
+            out.append(tr("Domanda pubblica e privata si equivalgono: la configurazione più adatta è un accordo di programma che vincoli entrambe le componenti prima dell'investimento infrastrutturale."))
         out.append("")
 
     # --- ordini di grandezza
     # Le equivalenze dipendono da cosa consuma l'idrogeno: una domanda di processo
     # non si traduce in autobus ne' in litri di gasolio.
     solo_processo = bool(ind) and not flotta
-    out.append("#### Che cosa significano questi volumi")
+    out.append(tr("#### Ordini di grandezza della domanda"))
     righe_eq = [f"| Domanda complessiva | {circa(dom)} t/anno |",
                 f"| Erogazione media giornaliera | {formatta_numero(kg_giorno)} kg/giorno |"]
 
@@ -2855,8 +2129,7 @@ def bilancio_domanda(riga, ind, flotta, dom) -> str:
         righe_eq += [
             f"| Metano sostituito, a pari energia utile | "
             f"{circa(sm3)} Sm³/anno |",
-            f"| Emissioni evitate sul calore di processo | "
-            f"{circa(co2_metano)} tCO2/anno |",
+            tr("| Emissioni evitate sul calore di processo | {a0} tCO2/anno |").format(a0=circa(co2_metano)),
             f"| Emissioni evitate se sostituisce idrogeno grigio | "
             f"{circa(co2_grigio)} tCO2/anno |"]
     else:
@@ -2870,52 +2143,23 @@ def bilancio_domanda(riga, ind, flotta, dom) -> str:
     out += ["| Riferimento | Valore |", "| --- | --- |"] + righe_eq + [""]
 
     if solo_processo:
-        out.append("> La domanda rilevata è interamente di processo: non alimenta veicoli, "
-                   "e il termine di confronto non è il gasolio ma ciò che l'impianto brucia "
-                   "o acquista oggi. Le due righe sulle emissioni corrispondono alle due "
-                   "situazioni possibili: idrogeno che sostituisce metano in un forno, "
-                   "oppure idrogeno che sostituisce idrogeno grigio da reforming là dove la "
-                   "molecola entra nella reazione. Quale delle due valga dipende dal "
-                   "processo, e il processo si accerta azienda per azienda.")
+        out.append(tr("> La domanda rilevata è interamente di processo: non alimenta veicoli, e il termine di confronto non è il gasolio ma ciò che l'impianto brucia o acquista oggi. Le due righe sulle emissioni corrispondono alle due situazioni possibili: idrogeno che sostituisce metano in un forno, oppure idrogeno che sostituisce idrogeno grigio da reforming là dove la molecola entra nella reazione. Quale delle due valga dipende dal processo, e il processo si accerta azienda per azienda."))
         out.append("")
         # Un numero negativo in tabella passa inosservato, e qui dice una cosa
         # decisiva: con questa quota RFNBO sostituire metano peggiora il bilancio.
         if co2_metano <= 0:
-            out.append("**Attenzione al segno della prima riga.** Alla quota di conformità "
-                       "RFNBO risultante dalla simulazione, un chilogrammo di questo "
-                       "idrogeno porta con sé più CO2 di quanta se ne eviti smettendo di "
-                       "bruciare metano: la sostituzione sul calore di processo "
-                       f"**peggiorerebbe il bilancio di {formatta_numero(abs(co2_metano))} "
-                       "tonnellate all'anno**. Resta un beneficio solo dove l'idrogeno "
-                       "sostituisce idrogeno grigio, cioè negli usi come materia prima. "
-                       "Non è un limite della tecnologia ma della sua alimentazione: il "
-                       "beneficio climatico torna positivo solo aumentando la quota "
-                       "certificata rinnovabile, ed è il motivo per cui la configurazione "
-                       "del percorso B va rivista prima di procedere.")
+            out.append(tr("**Il primo valore della tabella è negativo.** Alla quota di conformità RFNBO risultante dalla simulazione, un chilogrammo di questo idrogeno porta con sé più CO2 di quanta se ne eviti smettendo di bruciare metano: la sostituzione sul calore di processo **peggiorerebbe il bilancio di {a0} tonnellate all'anno**. Resta un beneficio solo dove l'idrogeno sostituisce idrogeno grigio, cioè negli usi come materia prima. Non è un limite della tecnologia ma della sua alimentazione: il beneficio climatico torna positivo solo aumentando la quota certificata rinnovabile, ed è il motivo per cui la configurazione del percorso B va rivista prima di procedere.").format(a0=formatta_numero(abs(co2_metano))))
             out.append("")
 
     if quota_rfnbo is None:
-        out.append("> **Le emissioni evitate sono calcolate nell'ipotesi peggiore**, cioè "
-                   "idrogeno prodotto con elettricità di rete non certificata: in quel caso "
-                   f"ogni chilogrammo ne costa {decimale(emissioni_h2(None))} di CO2, "
-                   "più dell'idrogeno da metano. Il percorso B, se sviluppato, restituisce "
-                   "la quota effettivamente conforme ai criteri RFNBO e il bilancio va "
-                   "ricalcolato su quella.")
+        out.append(tr("> **Le emissioni evitate sono calcolate nell'ipotesi peggiore**, cioè idrogeno prodotto con elettricità di rete non certificata: in quel caso ogni chilogrammo ne costa {a0} di CO2, più dell'idrogeno da metano. Il percorso B, se sviluppato, restituisce la quota effettivamente conforme ai criteri RFNBO e il bilancio va ricalcolato su quella.").format(a0=decimale(emissioni_h2(None))))
         out.append("")
     elif quota_rfnbo < 100:
-        out.append(f"> Il calcolo tiene conto che solo il {decimale(quota_rfnbo)}% "
-                   "dell'idrogeno risulta conforme ai criteri RFNBO: la parte restante viene "
-                   "prodotta con elettricità di rete e porta con sé "
-                   f"{formatta_numero(FATTORE_RETE_KG_CO2_KWH * CONSUMO_ELETTROLISI_KWH_KG)} "
-                   "kg di CO2 per kg di idrogeno.")
+        out.append(tr("> Il calcolo tiene conto che solo il {a0}% dell'idrogeno risulta conforme ai criteri RFNBO: la parte restante viene prodotta con elettricità di rete e porta con sé {a1} kg di CO2 per kg di idrogeno.").format(a0=decimale(quota_rfnbo), a1=formatta_numero(FATTORE_RETE_KG_CO2_KWH * CONSUMO_ELETTROLISI_KWH_KG)))
         out.append("")
 
     if co2_unit <= 0 and not solo_processo:
-        out.append("**La sostituzione peggiora il bilancio delle emissioni.** Con l'idrogeno "
-                   "prodotto nelle condizioni ipotizzate, ogni chilogrammo emette più CO2 "
-                   "del gasolio che sostituisce. Non è un difetto della tecnologia ma della "
-                   "sua alimentazione: finché l'elettrolisi non è certificata rinnovabile, "
-                   "la conversione non produce alcun beneficio climatico.")
+        out.append(tr("**La sostituzione peggiora il bilancio delle emissioni.** Con l'idrogeno prodotto nelle condizioni ipotizzate, ogni chilogrammo emette più CO2 del gasolio che sostituisce. Non è un difetto della tecnologia ma della sua alimentazione: finché l'elettrolisi non è certificata rinnovabile, la conversione non produce alcun beneficio climatico."))
         out.append("")
 
     # --- saldo fra la domanda rilevata e la produzione simulata nel percorso B
@@ -2927,52 +2171,20 @@ def bilancio_domanda(riga, ind, flotta, dom) -> str:
     provvisoria = domanda_provvisoria(riga)
     out.append("#### Massa critica")
     if dom >= SOGLIA_MASSA_CRITICA_TON and provvisoria:
-        out.append(f"Il volume ipotizzato supera le "
-                   f"{circa(SOGLIA_MASSA_CRITICA_TON)} t/anno assunte come soglia "
-                   "di sostenibilità economica per un progetto autonomo. **Il confronto non "
-                   "è però concludente**: il fabbisogno da cui deriva poggia su aziende il "
-                   "cui processo produttivo non è stato classificato, quindi non è accertato "
-                   "né che l'idrogeno serva né in quale quantità. La soglia va riverificata "
-                   "dopo il controllo dei codici ATECO presso le imprese, e fino a quel "
-                   "momento nessuna decisione di investimento può appoggiarsi su questo "
-                   "dato.")
+        out.append(tr("Il volume ipotizzato supera le {a0} t/anno assunte come soglia di sostenibilità economica per un progetto autonomo. **Il confronto non è però concludente**: il fabbisogno da cui deriva poggia su aziende il cui processo produttivo non è stato classificato, quindi non è accertato né che l'idrogeno serva né in quale quantità. La soglia va riverificata dopo il controllo dei codici ATECO presso le imprese, e fino a quel momento nessuna decisione di investimento può appoggiarsi su questo dato.").format(a0=circa(SOGLIA_MASSA_CRITICA_TON)))
     elif dom >= SOGLIA_MASSA_CRITICA_TON:
-        out.append(f"Il volume supera le {circa(SOGLIA_MASSA_CRITICA_TON)} t/anno "
-                   "assunte come soglia di sostenibilità economica per un progetto di "
-                   "conversione autonomo, corrispondenti a una flotta di una decina di mezzi "
-                   "pesanti in servizio continuo. **La domanda locale è di per sé "
-                   "sufficiente** a giustificare un'infrastruttura dedicata: la questione "
-                   "diventa la sua contrattualizzazione, non la sua esistenza.")
+        out.append(tr("Il volume supera le {a0} t/anno assunte come soglia di sostenibilità economica per un progetto di conversione autonomo, corrispondenti a una flotta di una decina di mezzi pesanti in servizio continuo. **La domanda locale è di per sé sufficiente** a giustificare un'infrastruttura dedicata: la questione diventa la sua contrattualizzazione, non la sua esistenza.").format(a0=circa(SOGLIA_MASSA_CRITICA_TON)))
     elif dom >= SOGLIA_DOMANDA_MINIMA_TON:
-        out.append(f"Il volume si colloca fra le {formatta_numero(SOGLIA_DOMANDA_MINIMA_TON)} "
-                   f"e le {circa(SOGLIA_MASSA_CRITICA_TON)} t/anno: **una fascia "
-                   "intermedia**, in cui un progetto autonomo resta fragile ma l'aggregazione "
-                   "con utenze di Comuni limitrofi, o con il traffico di transito, può "
-                   "portare rapidamente il bacino sopra la soglia di sostenibilità. È la "
-                   "situazione in cui la cooperazione sovracomunale produce il maggior "
-                   "beneficio marginale.")
+        out.append(tr("Il volume si colloca fra le {a0} e le {a1} t/anno: **una fascia intermedia**, in cui un progetto autonomo resta fragile ma l'aggregazione con utenze di Comuni limitrofi, o con il traffico di transito, può portare rapidamente il bacino sopra la soglia di sostenibilità. È la situazione in cui la cooperazione sovracomunale produce il maggior beneficio marginale.").format(a0=formatta_numero(SOGLIA_DOMANDA_MINIMA_TON), a1=circa(SOGLIA_MASSA_CRITICA_TON)))
     else:
-        out.append(f"Il volume resta sotto le {formatta_numero(SOGLIA_DOMANDA_MINIMA_TON)} "
-                   "t/anno: **la domanda locale non basta** a sostenere una filiera "
-                   "dedicata. Questo non esclude l'idrogeno dal futuro del Comune, ma sposta "
-                   "il baricentro dell'azione: nel breve periodo conviene puntare su una "
-                   "fornitura esterna per usi dimostrativi, e nel medio periodo lavorare "
-                   "sull'aggregazione della domanda a scala d'ambito.")
+        out.append(tr("Il volume resta sotto le {a0} t/anno: **la domanda locale non basta** a sostenere una filiera dedicata. Questo non esclude l'idrogeno dal futuro del Comune, ma sposta il baricentro dell'azione: nel breve periodo conviene puntare su una fornitura esterna per usi dimostrativi, e nel medio periodo lavorare sull'aggregazione della domanda a scala d'ambito.").format(a0=formatta_numero(SOGLIA_DOMANDA_MINIMA_TON)))
     out.append("")
     # La nota deve dichiarare i parametri effettivamente usati sopra: con una
     # domanda di solo processo citava autobus e gasolio che non comparivano.
     if solo_processo:
-        out.append("> Equivalenze calcolate a pari energia utile, con un potere calorifico "
-                   f"inferiore di {decimale(PCI_METANO_KWH_SM3)} kWh per Sm³ di gas "
-                   f"naturale e {formatta_numero(EMISSIONI_METANO_KG_CO2_SM3)} kg di CO2 "
-                   "per Sm³ bruciato; l'idrogeno grigio da reforming è assunto a "
-                   f"{decimale(EMISSIONI_H2_GRIGIO_KG_CO2_KG)} kg di CO2 per kg.")
+        out.append(tr("> Equivalenze calcolate a pari energia utile, con un potere calorifico inferiore di {a0} kWh per Sm³ di gas naturale e {a1} kg di CO2 per Sm³ bruciato; l'idrogeno grigio da reforming è assunto a {a2} kg di CO2 per kg.").format(a0=decimale(PCI_METANO_KWH_SM3), a1=formatta_numero(EMISSIONI_METANO_KG_CO2_SM3), a2=decimale(EMISSIONI_H2_GRIGIO_KG_CO2_KG)))
     else:
-        out.append("> Equivalenze calcolate con i parametri di riferimento nazionali: "
-                   f"{formatta_numero(CONSUMO_BUS_KG_GIORNO)} kg/giorno per autobus urbano, "
-                   f"{decimale(EFFICIENZA_H2_KM_KG)} km/kg per il mezzo pesante a "
-                   f"idrogeno contro {decimale(EFFICIENZA_DIESEL_KM_LITRO)} km/litro "
-                   "per il corrispondente diesel.")
+        out.append(tr("> Equivalenze calcolate con i parametri di riferimento nazionali: {a0} kg/giorno per autobus urbano, {a1} km/kg per il mezzo pesante a idrogeno contro {a2} km/litro per il corrispondente diesel.").format(a0=formatta_numero(CONSUMO_BUS_KG_GIORNO), a1=decimale(EFFICIENZA_H2_KM_KG), a2=decimale(EFFICIENZA_DIESEL_KM_LITRO)))
 
     return "\n".join(out)
 
@@ -3031,21 +2243,7 @@ def commento_percorso(riga, codice: str) -> str:
 #   4. sostenibilità economica e impatto climatico
 # =============================================================================
 
-TESTO_PIANO_INTRO = """## Il piano d'azione
-
-Le sezioni precedenti hanno risposto a tre domande: chi consuma, chi può produrre,
-chi transita. Questa risponde alla quarta, che è l'unica che riguarda direttamente
-l'amministrazione: che cosa fare, in che ordine e con quali risorse.
-
-Il piano che segue è articolato secondo i quattro elementi che il progetto H2READY
-richiede a ciascun Action Plan comunale: la ricognizione delle infrastrutture
-esistenti e delle lacune da colmare, il cronoprogramma con i traguardi intermedi,
-le attività specifiche di competenza comunale e la valutazione di sostenibilità
-economica e climatica.
-
-Ogni azione elencata discende da un dato rilevato nelle sezioni precedenti. Dove il
-dato manca, l'azione consiste nel raccoglierlo.
-"""
+TESTO_PIANO_INTRO = tr("## Il piano d'azione\n\nLe sezioni precedenti hanno risposto a tre domande: chi consuma, chi può produrre,\nchi transita. Questa risponde alla quarta, che è l'unica che riguarda direttamente\nl'amministrazione: che cosa fare, in che ordine e con quali risorse.\n\nIl piano che segue è articolato secondo i quattro elementi che il progetto H2READY\nrichiede a ciascun Action Plan comunale: la ricognizione delle infrastrutture\nesistenti e delle lacune da colmare, il cronoprogramma con i traguardi intermedi,\nle attività specifiche di competenza comunale e la valutazione di sostenibilità\neconomica e climatica.\n\nOgni azione elencata discende da un dato rilevato nelle sezioni precedenti. Dove il\ndato manca, l'azione consiste nel raccoglierlo.\n")
 
 
 def _stato_infrastrutture(riga):
@@ -3058,8 +2256,7 @@ def _stato_infrastrutture(riga):
     if fer:
         testo = f"{formatta_numero(fer)} MW di rinnovabili in esercizio"
         if progr:
-            testo += (f", di cui {formatta_numero(progr)} MW programmabili, "
-                      "utilizzabili anche nelle ore senza sole")
+            testo += (tr(", di cui {a0} MW programmabili, utilizzabili anche nelle ore senza sole").format(a0=formatta_numero(progr)))
         voci.append(("Generazione rinnovabile", testo, "presente"))
     else:
         voci.append(("Generazione rinnovabile",
@@ -3076,7 +2273,7 @@ def _stato_infrastrutture(riga):
         voci.append(("Rete elettrica", testo, stato))
     else:
         voci.append(("Rete elettrica",
-                     "capacità residua non verificata con il distributore", "lacuna"))
+                     tr("capacità residua non verificata con il distributore"), "lacuna"))
 
     # produzione di idrogeno
     prod = numero(riga.get("T26_PRODUZIONE_H2_TON_ANNO"))
@@ -3092,8 +2289,7 @@ def _stato_infrastrutture(riga):
     hrs = numero(riga.get("T28_CAPACITA_KG_GIORNO"))
     if hrs:
         voci.append(("Stazione di rifornimento",
-                     f"nessuna stazione esistente; il percorso C ne dimensiona una da "
-                     f"{formatta_numero(hrs)} kg/giorno", "da realizzare"))
+                     tr("nessuna stazione esistente; il percorso C ne dimensiona una da {a0} kg/giorno").format(a0=formatta_numero(hrs)), "da realizzare"))
     else:
         voci.append(("Stazione di rifornimento",
                      "nessuna stazione esistente né dimensionata", "lacuna"))
@@ -3104,35 +2300,30 @@ def _stato_infrastrutture(riga):
         stato = "presente" if snam <= 10 else "lacuna"
         voci.append(("Trasporto della molecola",
                      f"dorsale di trasporto a {formatta_numero(snam)} km; "
-                     + ("distanza compatibile con un allacciamento futuro"
+                     + (tr("distanza compatibile con un allacciamento futuro")
                         if snam <= 10 else
-                        "distanza che rende improbabile un collegamento diretto nel "
-                        "breve periodo"), stato))
+                        tr("distanza che rende improbabile un collegamento diretto nel breve periodo")), stato))
     elif snam is not None:
         # Una distanza pari a zero e' quasi sempre un campo non compilato, non un
         # metanodotto che passa dentro il Comune: letta come caso migliore
         # produceva uno "Presente" dove invece il dato manca.
         voci.append(("Trasporto della molecola",
-                     "distanza dalla dorsale indicata come zero: valore da confermare, "
-                     "perché un campo non compilato produce lo stesso risultato",
+                     tr("distanza dalla dorsale indicata come zero: valore da confermare, perché un campo non compilato produce lo stesso risultato"),
                      "lacuna"))
 
     # aree
     area = numero(riga.get("T28_AREA_MINIMA_MQ"))
     if area and not vero(riga.get("T27_FLAG_AREE_700BAR")):
         voci.append(("Aree urbanisticamente compatibili",
-                     f"servono almeno {formatta_numero(area)} m² per la stazione, ma il "
-                     "piano regolatore non individua aree idonee allo stoccaggio ad alta "
-                     "pressione", "lacuna"))
+                     tr("servono almeno {a0} m² per la stazione, ma il piano regolatore non individua aree idonee allo stoccaggio ad alta pressione").format(a0=formatta_numero(area)), "lacuna"))
 
-    # competenze e strumenti
-    if vero(riga.get("T12_FLAG_PIANIFICAZIONE")):
-        voci.append(("Strumenti di pianificazione",
-                     "l'idrogeno è già richiamato negli strumenti dell'ente", "presente"))
-    else:
-        voci.append(("Strumenti di pianificazione",
-                     "l'idrogeno non compare negli strumenti di pianificazione "
-                     "energetica dell'ente", "lacuna"))
+    # La voce "Strumenti di pianificazione" stava qui e non c'e' piu'. La
+    # domanda che la alimentava e' stata tolta dal 1.2 il 4 agosto 2026, in
+    # italiano e in sloveno: da allora la colonna arrivava vuota, il vuoto
+    # finiva nel ramo else e ogni piano accusava il Comune di non avere
+    # l'idrogeno nei propri strumenti di pianificazione, vero o no. Un dato che
+    # nessuno raccoglie piu' non puo' produrre una lacuna: si toglie la voce,
+    # non si indovina la risposta.
 
     return voci
 
@@ -3156,9 +2347,7 @@ def _sezione_infrastrutture(riga) -> str:
     """Elemento 1: stato delle infrastrutture e lacune da colmare."""
     voci = _stato_infrastrutture(riga)
     out = ["### Stato delle infrastrutture e lacune da colmare", "",
-           "La ricognizione distingue ciò che esiste da ciò che manca. È la base del "
-           "cronoprogramma: le lacune diventano azioni, nell'ordine in cui si "
-           "condizionano l'una con l'altra.", ""]
+           tr("La ricognizione distingue ciò che esiste da ciò che manca. È la base del cronoprogramma: le lacune diventano azioni, nell'ordine in cui si condizionano l'una con l'altra."), ""]
     out += ["| Ambito | Situazione rilevata | Stato |", "| --- | --- | --- |"]
     etichette = {"presente": "Presente", "lacuna": "Lacuna",
                  "da realizzare": "Da realizzare"}
@@ -3172,19 +2361,9 @@ def _sezione_infrastrutture(riga) -> str:
                    + ", ".join(l.lower() for l in lacune) + ".")
         out.append("")
         if "Rete elettrica" in lacune:
-            out.append("Fra queste, la verifica della capacità di rete va affrontata per "
-                       "prima: è l'unica che può rendere irrealizzabile l'intero progetto "
-                       "e non dipende da risorse dell'ente, ma dai tempi del distributore. "
-                       "Si ottiene con una richiesta di preventivo di connessione al "
-                       "distributore competente, indicando il punto di consegna e la "
-                       "potenza ipotizzata; l'azione è collocata nella prima fase del "
-                       "cronoprogramma ed è quantificata nel prospetto dell'impegno "
-                       "comunale, entrambi più avanti in questa sezione.")
+            out.append(tr("Fra queste, la verifica della capacità di rete va affrontata per prima: è l'unica che può rendere irrealizzabile l'intero progetto e non dipende da risorse dell'ente, ma dai tempi del distributore. Si ottiene con una richiesta di preventivo di connessione al distributore competente, indicando il punto di consegna e la potenza ipotizzata; l'azione è collocata nella prima fase del cronoprogramma ed è quantificata nel prospetto dell'impegno comunale, entrambi più avanti in questa sezione."))
         elif "Strumenti di pianificazione" in lacune:
-            out.append("Fra queste, l'inserimento dell'idrogeno negli strumenti di "
-                       "pianificazione è la sola che non richieda risorse economiche e che "
-                       "condizioni tutte le altre: senza, ogni intervento successivo passa "
-                       "da una variante.")
+            out.append(tr("Fra queste, l'inserimento dell'idrogeno negli strumenti di pianificazione è la sola che non richieda risorse economiche e che condizioni tutte le altre: senza, ogni intervento successivo passa da una variante."))
         out.append("")
     return "\n".join(out)
 
@@ -3198,10 +2377,7 @@ def etichettatura(testo):
 def _sezione_cronoprogramma(riga, livello, profilo) -> str:
     """Elemento 2: cronoprogramma con traguardi intermedi, per fase della filiera."""
     out = ["### Cronoprogramma di sviluppo", "",
-           "Le fasi seguono l'ordine in cui si condizionano: non si dimensiona un "
-           "impianto senza conoscere la capacità di rete, non si autorizza senza aree "
-           "individuate, non si costruisce senza contratti di acquisto. Ogni traguardo "
-           "è la condizione del successivo.", ""]
+           tr("Le fasi seguono l'ordine in cui si condizionano: non si dimensiona un impianto senza conoscere la capacità di rete, non si autorizza senza aree individuate, non si costruisce senza contratti di acquisto. Ogni traguardo è la condizione del successivo."), ""]
 
     # orizzonti derivati dai dati, se ci sono
     avvio_flotta = numero(riga.get("T22_ANNO_AVVIO"))
@@ -3211,44 +2387,34 @@ def _sezione_cronoprogramma(riga, livello, profilo) -> str:
     fasi = {
         "L1": [
             ("0-6 mesi", "Impostazione",
-             "Nomina del referente interno per la transizione energetica e richiesta "
-             "formale al distributore della capacità residua di rete."),
+             tr("Nomina del referente interno per la transizione energetica e richiesta formale al distributore della capacità residua di rete.")),
             ("6-12 mesi", "Conoscenza",
-             "Completamento del bilancio energetico comunale e del catasto delle flotte, "
-             "con le percorrenze reali dei mezzi."),
+             tr("Completamento del bilancio energetico comunale e del catasto delle flotte, con le percorrenze reali dei mezzi.")),
             ("12-24 mesi", "Pianificazione",
-             "Inserimento dell'idrogeno negli strumenti di pianificazione energetica e "
-             "individuazione preliminare delle aree idonee."),
+             tr("Inserimento dell'idrogeno negli strumenti di pianificazione energetica e individuazione preliminare delle aree idonee.")),
             ("24-36 mesi", "Prefattibilità",
-             "Studio di prefattibilità sul primo caso d'uso e verifica dell'interesse "
-             "degli utilizzatori individuati."),
+             tr("Studio di prefattibilità sul primo caso d'uso e verifica dell'interesse degli utilizzatori individuati.")),
         ],
         "L2": [
             ("0-6 mesi", "Selezione",
-             "Scelta del caso d'uso prioritario e definizione del perimetro tecnico, "
-             "con verifica della capacità di rete disponibile."),
+             tr("Scelta del caso d'uso prioritario e definizione del perimetro tecnico, con verifica della capacità di rete disponibile.")),
             ("6-12 mesi", "Fattibilità",
-             "Studio di fattibilità tecnico-economica con analisi degli investimenti e "
-             "dei costi di esercizio, e prima manifestazione di interesse degli "
-             "utilizzatori."),
+             tr("Studio di fattibilità tecnico-economica con analisi degli investimenti e dei costi di esercizio, e prima manifestazione di interesse degli utilizzatori.")),
             ("12-24 mesi", "Autorizzazioni",
              "Individuazione dell'area, variante urbanistica se necessaria e avvio "
              "dell'iter autorizzativo."),
             ("24-36 mesi", "Finanziamento",
-             "Candidatura a bandi regionali, nazionali o europei, con i contratti di "
-             "acquisto preliminari come allegato."),
+             tr("Candidatura a bandi regionali, nazionali o europei, con i contratti di acquisto preliminari come allegato.")),
         ],
         "L3": [
             ("0-6 mesi", "Governance",
-             "Definizione del modello di business, della forma societaria e degli "
-             "impegni reciproci fra i soggetti coinvolti."),
+             tr("Definizione del modello di business, della forma societaria e degli impegni reciproci fra i soggetti coinvolti.")),
             ("6-12 mesi", "Progettazione",
-             "Progettazione definitiva, chiusura del piano finanziario e sottoscrizione "
-             "dei contratti di acquisto pluriennali."),
+             tr("Progettazione definitiva, chiusura del piano finanziario e sottoscrizione dei contratti di acquisto pluriennali.")),
             ("12-24 mesi", "Affidamento",
-             "Gara e affidamento, anche in forma aggregata con i Comuni limitrofi."),
+             tr("Gara e affidamento, anche in forma aggregata con i Comuni limitrofi.")),
             ("24-36 mesi", "Realizzazione",
-             "Costruzione, messa in esercizio e avvio del monitoraggio delle prestazioni."),
+             tr("Costruzione, messa in esercizio e avvio del monitoraggio delle prestazioni.")),
         ],
     }
     out += ["| Orizzonte | Fase | Traguardo |", "| --- | --- | --- |"]
@@ -3261,16 +2427,10 @@ def _sezione_cronoprogramma(riga, livello, profilo) -> str:
     prod = numero(riga.get("T26_PRODUZIONE_H2_TON_ANNO"))
     if prod and "B" in (profilo or ""):
         segmenti.append(("Approvvigionamento",
-                         f"Realizzazione dell'impianto di produzione da "
-                         f"{circa(prod)} t/anno. È il segmento con i tempi "
-                         "autorizzativi più lunghi e va avviato per primo, anche se "
-                         "entrerà in esercizio per ultimo."))
+                         tr("Realizzazione dell'impianto di produzione da {a0} t/anno. È il segmento con i tempi autorizzativi più lunghi e va avviato per primo, anche se entrerà in esercizio per ultimo.").format(a0=circa(prod))))
     elif "A" in (profilo or "") or "C" in (profilo or ""):
         segmenti.append(("Approvvigionamento",
-                         "In assenza di produzione locale, l'idrogeno va acquistato da "
-                         "fornitori esterni. Il primo passo è una manifestazione di "
-                         "interesse sul mercato, per conoscere prezzi e condizioni reali "
-                         "invece di stimarli."))
+                         tr("In assenza di produzione locale, l'idrogeno va acquistato da fornitori esterni. Il primo passo è una manifestazione di interesse sul mercato, per conoscere prezzi e condizioni reali invece di stimarli.")))
 
     hrs = numero(riga.get("T28_CAPACITA_KG_GIORNO"))
     if hrs:
@@ -3279,35 +2439,24 @@ def _sezione_cronoprogramma(riga, livello, profilo) -> str:
                          + (f", riferita all'orizzonte {anno(orizzonte_hrs)}"
                             if not is_vuoto(orizzonte_hrs)
                             and str(orizzonte_hrs).strip().lower() != "attuale" else "")
-                         + ". Va realizzata prima dei mezzi che deve servire: un veicolo "
-                         "senza rifornimento resta fermo, una stazione senza veicoli "
-                         "resta sottoutilizzata ma funziona."))
+                         + tr(". Va realizzata prima dei mezzi che deve servire: un veicolo senza rifornimento resta fermo, una stazione senza veicoli resta sottoutilizzata ma funziona.")))
 
     stocc = numero(riga.get("T28_AREA_MINIMA_MQ"))
     if stocc:
         segmenti.append(("Stoccaggio",
-                         f"Lo stoccaggio è parte della stazione e ne determina l'ingombro: "
-                         f"il lotto deve misurare almeno {formatta_numero(stocc)} m². "
-                         "L'individuazione dell'area è il primo atto di competenza "
-                         "esclusivamente comunale dell'intera filiera."))
+                         tr("Lo stoccaggio è parte della stazione e ne determina l'ingombro: il lotto deve misurare almeno {a0} m². L'individuazione dell'area è il primo atto di competenza esclusivamente comunale dell'intera filiera.").format(a0=formatta_numero(stocc))))
 
     if avvio_flotta and completa_flotta:
         segmenti.append(("Utilizzo finale",
-                         f"Conversione della flotta comunale a partire dal "
-                         f"{formatta_numero(avvio_flotta)}, seguendo il fine vita dei "
-                         f"mezzi, con completamento previsto entro il "
-                         f"{formatta_numero(completa_flotta)}. La sostituzione anticipata "
-                         "di mezzi ancora efficienti non è né economica né sostenibile."))
+                         tr("Conversione della flotta comunale a partire dal {a0}, seguendo il fine vita dei mezzi, con completamento previsto entro il {a1}. La sostituzione anticipata di mezzi ancora efficienti non è né economica né sostenibile.").format(a0=formatta_numero(avvio_flotta), a1=formatta_numero(completa_flotta))))
     else:
         flotta = numero(riga.get("T22_FABBISOGNO_H2_TON_ANNO"))
         if flotta:
             segmenti.append(("Utilizzo finale",
-                             f"Conversione progressiva della flotta comunale, per un "
-                             f"fabbisogno a regime di {circa(flotta)} t/anno. "
-                             "Il ritmo va allineato al fine vita dei mezzi."))
+                             tr("Conversione progressiva della flotta comunale, per un fabbisogno a regime di {a0} t/anno. Il ritmo va allineato al fine vita dei mezzi.").format(a0=circa(flotta))))
 
     if segmenti:
-        out.append("#### Sviluppo per segmento della filiera")
+        out.append(tr("#### Sviluppo per segmento della filiera"))
         for nome, testo in segmenti:
             out.append(f"**{nome}.** {testo}")
             out.append("")
@@ -3328,57 +2477,47 @@ def _sezione_impegno_comune(riga, livello, profilo) -> str:
     cap_nota = numero(riga.get("T25_CAPACITA_RESIDUA_MW")) is not None
     ha_area = numero(riga.get("T28_AREA_MINIMA_MQ")) or numero(riga.get("T26_CAPEX_TOTALE_MLN"))
 
-    # (attività, mezze giornate, chi, delegabile a)
+    # (attività, scadenza, mezze giornate, chi, delegabile a)
     voci = []
     if mancanti:
         mezze = max(1, round(len(mancanti) * 0.8))
         quanti = ("il questionario mancante" if len(mancanti) == 1
                   else f"i {len(mancanti)} questionari mancanti")
-        voci.append((f"Completare {quanti}", mezze,
-                     "Ufficio tecnico",
-                     "Consulente, oppure supporto tecnico regionale"))
+        voci.append((f"Completare {quanti}", "3 mesi", mezze,
+                     "Ufficio tecnico", "Consulente o Regione"))
     if not cap_nota:
-        voci.append(("Richiedere al distributore la capacità residua di rete", 1,
-                     "Ufficio tecnico", "Non delegabile: va chiesta dall'ente"))
-    voci.append(("Diagnosi energetica degli edifici pubblici", 1,
-                 "Ufficio tecnico, per il solo affidamento",
-                 "ESCO o professionista: la spesa è coperta dal Conto Termico"))
+        voci.append((tr("Richiedere al distributore la capacità residua di rete"),
+                     "3 mesi", 1, "Ufficio tecnico", "No"))
+    voci.append(("Diagnosi energetica degli edifici pubblici", "6 mesi", 1,
+                 tr("Ufficio tecnico, per il solo affidamento"),
+                 "ESCO o professionista"))
     if ha_area:
-        voci.append(("Individuazione dell'area e verifica urbanistica", 3,
-                     "Ufficio tecnico",
-                     "Non delegabile: è competenza esclusivamente comunale"))
+        voci.append(("Individuazione dell'area e verifica urbanistica",
+                     "6 mesi", 3, "Ufficio tecnico", "No"))
     if livello != "L1":
-        voci.append(("Manifestazione di interesse verso operatori e aziende", 2,
-                     "Ufficio tecnico con la parte politica",
-                     "Agenzia per l'energia, consorzio industriale, Regione"))
-        voci.append(("Delibera di indirizzo e passaggio in Giunta", 2,
-                     "Segreteria con l'ufficio tecnico", "Non delegabile"))
+        voci.append(("Manifestazione di interesse verso operatori e aziende",
+                     "9 mesi", 2, tr("Ufficio tecnico con la parte politica"),
+                     "Agenzia per l'energia o consorzio"))
+        voci.append(("Delibera di indirizzo e passaggio in Giunta", "12 mesi", 2,
+                     "Segreteria con l'ufficio tecnico", "No"))
     if "B" in (profilo or "") or "C" in (profilo or ""):
-        voci.append(("Confronto con i Comuni limitrofi per l'aggregazione", 2,
-                     "Parte politica", "Agenzia per l'energia o Unione dei Comuni"))
+        voci.append((tr("Confronto con i Comuni limitrofi per l'aggregazione"),
+                     "9 mesi", 2, "Parte politica", "Unione dei Comuni"))
 
-    totale = sum(m for _, m, _, _ in voci)
-    delegabili = sum(m for _, m, _, d in voci if not d.startswith("Non delegabile"))
+    totale = sum(m for _, _, m, _, _ in voci)
+    delegabili = sum(m for _, _, m, _, d in voci if d != "No")
 
-    out = ["", "#### Che cosa costa al Comune, in tempo", "",
-           "Il quadro finanziario indica chi paga le opere. Questa tabella indica l'altra "
-           "risorsa che il piano consuma, e che non compare da nessuna parte: le ore del "
-           "personale comunale. Le stime sono prudenziali e riferite al **primo anno**.", "",
-           "| Attività | Impegno | Chi | Delegabile a |", "| --- | --- | --- | --- |"]
-    for nome, mezze, chi, deleg in voci:
-        out.append(f"| {nome} | {giornate(mezze)} | {chi} | {deleg} |")
+    out = ["", tr("#### Le azioni di competenza comunale, con tempi e carico di lavoro"), "",
+           tr("Il quadro finanziario indica chi paga le opere. Questa tabella indica l'altra risorsa che il piano consuma, e che non compare da nessuna parte: le ore del personale comunale. Le stime sono prudenziali e riferite al **primo anno**. Il codice di ciascuna azione torna nel capitolo sul monitoraggio."), "",
+           "| ID | Azione | Entro | Impegno | Chi | Delegabile |",
+           "| --- | --- | --- | --- | --- | --- |"]
+    for i, (nome, quando, mezze, chi, deleg) in enumerate(voci, 1):
+        out.append(f"| A{i} | {nome} | {quando} | {giornate(mezze)} | {chi} | {deleg} |")
     out.append("")
 
-    out.append(f"**In totale, dell'ordine di {giornate(totale)} nel "
-               f"primo anno**, di cui {giornate(delegabili)} affidabili "
-               "all'esterno. Resta in capo all'ente ciò che nessun altro può fare al suo "
-               "posto: chiedere la capacità di rete, individuare l'area, deliberare.")
+    out.append(tr("**In totale, dell'ordine di {a0} nel primo anno**, di cui {a1} affidabili all'esterno. Resta in capo all'ente ciò che nessun altro può fare al suo posto: chiedere la capacità di rete, individuare l'area, deliberare.").format(a0=giornate(totale), a1=giornate(delegabili)))
     out.append("")
-    out.append("Se questo impegno eccede la disponibilità reale degli uffici, la risposta "
-               "non è rinunciare al piano ma spostarne il peso. Le vie già disponibili "
-               "sono tre: l'assistenza tecnica regionale agli enti locali, la diagnosi "
-               "energetica finanziata fino all'intero costo, e l'aggregazione con i "
-               "Comuni vicini, che divide lo stesso lavoro istruttorio su più uffici.")
+    out.append(tr("Se questo impegno eccede la disponibilità reale degli uffici, la risposta non è rinunciare al piano ma spostarne il peso. Le vie già disponibili sono tre: l'assistenza tecnica regionale agli enti locali, la diagnosi energetica finanziata fino all'intero costo, e l'aggregazione con i Comuni vicini, che divide lo stesso lavoro istruttorio su più uffici."))
     return "\n".join(out)
 
 
@@ -3390,17 +2529,8 @@ def _sezione_attivita(riga, profilo) -> str:
     raccomandato, e il piano deve dirlo invece di tacerlo.
     """
     out = ["### Attività di competenza comunale", "",
-           "Molto di ciò che precede dipende da soggetti terzi: distributori, imprese, "
-           "operatori del trasporto. Le attività che seguono no: sono interamente nella "
-           "disponibilità dell'amministrazione, e per questo sono quelle da cui conviene "
-           "cominciare.", "",
-           "Prima di elencarle va però ribadito il criterio che le governa. Un'attività "
-           "entra in questo piano **come intervento a idrogeno solo se l'elettrificazione "
-           "diretta non è praticabile**. Dove lo è, l'attività resta nel piano ma cambia "
-           "natura: diventa un intervento di elettrificazione, che il Comune deve "
-           "realizzare comunque e prima. Raccomandare idrogeno dove la batteria arriva "
-           "significa spendere di più per ottenere meno, e sottrarre energia rinnovabile "
-           "ai settori che non hanno alternative.", ""]
+           tr("Molto di ciò che precede dipende da soggetti terzi: distributori, imprese, operatori del trasporto. Le attività che seguono no: sono interamente nella disponibilità dell'amministrazione, e per questo sono quelle da cui conviene cominciare."), "",
+           tr("Prima di elencarle va però ribadito il criterio che le governa. Un'attività entra in questo piano **come intervento a idrogeno solo se l'elettrificazione diretta non è praticabile**. Dove lo è, l'attività resta nel piano ma cambia natura: diventa un intervento di elettrificazione, che il Comune deve realizzare comunque e prima. Raccomandare idrogeno dove la batteria arriva significa spendere di più per ottenere meno, e sottrarre energia rinnovabile ai settori che non hanno alternative."), ""]
 
     attivita = []
     bev = riga.get("T22_BEV_FATTIBILE")
@@ -3411,34 +2541,14 @@ def _sezione_attivita(riga, profilo) -> str:
     if not is_vuoto(bev) or not is_vuoto(esito):
         if vero(bev):
             testo = (
-                "L'analisi del Tool 2.2 indica che per i mezzi comunali analizzati "
-                "**l'alternativa a batteria è praticabile**"
+                tr("L'analisi del Tool 2.2 indica che per i mezzi comunali analizzati **l'alternativa a batteria è praticabile**")
                 + (f" ({formatta_numero(n_veicoli)} veicoli esaminati)" if n_veicoli else "")
-                + ". Il Comune può quindi decarbonizzare la propria flotta senza "
-                "attendere alcuna infrastruttura a idrogeno, con mezzi già in commercio "
-                "e un costo di esercizio inferiore.\n\n"
-                "Il trasporto scolastico è il caso più favorevole. Uno scuolabus percorre "
-                "fra gli 80 e i 100 km al giorno e resta fermo in deposito tutta la "
-                "notte: la ricarica può avvenire a bassa potenza nell'arco di otto ore, "
-                "senza colonnine veloci e senza sollecitare il pacco batteria. Lo stesso "
-                "servizio a idrogeno richiederebbe circa tre volte l'energia e un "
-                "investimento superiore.\n\n"
-                "**L'azione da inserire nel piano è l'elettrificazione del trasporto "
-                "scolastico e dei servizi urbani**, con punti di ricarica al deposito. "
-                "Per i mezzi che il Tool 2.2 ha indicato come non elettrificabili, se "
-                "presenti, l'idrogeno resta l'opzione da valutare.")
+                + tr(". Il Comune può quindi decarbonizzare la propria flotta senza attendere alcuna infrastruttura a idrogeno, con mezzi già in commercio e un costo di esercizio inferiore.\n\nIl trasporto scolastico è il caso più favorevole. Uno scuolabus percorre fra gli 80 e i 100 km al giorno e resta fermo in deposito tutta la notte: la ricarica può avvenire a bassa potenza nell'arco di otto ore, senza colonnine veloci e senza sollecitare il pacco batteria. Lo stesso servizio a idrogeno richiederebbe circa tre volte l'energia e un investimento superiore.\n\n**L'azione da inserire nel piano è l'elettrificazione del trasporto scolastico e dei servizi urbani**, con punti di ricarica al deposito. Per i mezzi che il Tool 2.2 ha indicato come non elettrificabili, se presenti, l'idrogeno resta l'opzione da valutare."))
         else:
             testo = (
-                "L'analisi del Tool 2.2 indica che per i mezzi comunali analizzati "
-                "**l'alternativa a batteria non è praticabile**"
+                tr("L'analisi del Tool 2.2 indica che per i mezzi comunali analizzati **l'alternativa a batteria non è praticabile**")
                 + (f": {str(esito).strip().lower()}" if not is_vuoto(esito) else "")
-                + ". È la condizione che rende l'idrogeno una scelta fondata e non una "
-                "preferenza, e va documentata negli atti: sarà la motivazione tecnica da "
-                "allegare a qualunque richiesta di finanziamento.\n\n"
-                "La conversione va programmata sul fine vita dei mezzi, non anticipata. "
-                "Rottamare un veicolo ancora efficiente per accelerare la transizione "
-                "produce più emissioni di quante ne eviti, perché la costruzione del mezzo "
-                "sostitutivo pesa più dei consumi risparmiati nei pochi anni guadagnati.")
+                + tr(". È la condizione che rende l'idrogeno una scelta fondata e non una preferenza, e va documentata negli atti: sarà la motivazione tecnica da allegare a qualunque richiesta di finanziamento.\n\nLa conversione va programmata sul fine vita dei mezzi, non anticipata. Rottamare un veicolo ancora efficiente per accelerare la transizione produce più emissioni di quante ne eviti, perché la costruzione del mezzo sostitutivo pesa più dei consumi risparmiati nei pochi anni guadagnati."))
         attivita.append(("Flotta comunale e trasporto scolastico", testo))
 
     # --- edifici pubblici
@@ -3449,62 +2559,33 @@ def _sezione_attivita(riga, profilo) -> str:
         testo = (f"Il patrimonio edilizio comunale richiede {formatta_numero(termico)} kWh "
                  "termici all'anno. ")
         if h2_ottimale:
-            testo += ("Il Tool 2.4 individua l'idrogeno come soluzione ottimale: è un esito "
-                      "raro, che va verificato prima di trasformarlo in un'azione. Ricorre "
-                      "solo in presenza di condizioni particolari, come edifici vincolati "
-                      "in cui non è possibile intervenire sugli impianti di distribuzione.")
+            testo += (tr("Il Tool 2.4 individua l'idrogeno come soluzione ottimale: è un esito raro, che va verificato prima di trasformarlo in un'azione. Ricorre solo in presenza di condizioni particolari, come edifici vincolati in cui non è possibile intervenire sugli impianti di distribuzione."))
         else:
-            testo += ("Il Tool 2.4 mostra però che per scuole, uffici e palestre l'idrogeno "
-                      "consuma diverse volte l'energia di una pompa di calore a parità di "
-                      "calore prodotto. **L'intervento sugli edifici resta nel piano, ma "
-                      "come elettrificazione**, non come conversione a idrogeno")
+            testo += (tr("Il Tool 2.4 mostra però che per scuole, uffici e palestre l'idrogeno consuma diverse volte l'energia di una pompa di calore a parità di calore prodotto. **L'intervento sugli edifici resta nel piano, ma come elettrificazione**, non come conversione a idrogeno"))
             if not is_vuoto(ottimale):
                 testo += f": la soluzione individuata è {str(ottimale).strip().lower()}"
-            testo += (". È una precisazione che vale la pena mettere per iscritto, perché "
-                      "è la richiesta che più spesso arriva agli uffici tecnici e che più "
-                      "spesso va respinta con una motivazione tecnica.\n\n"
-                      "Va inoltre ricordato che prima di sostituire il generatore conviene "
-                      "ridurre il fabbisogno: l'intervento sull'involucro ha una vita "
-                      "utile doppia rispetto a quella di qualunque impianto e riduce la "
-                      "taglia della macchina da installare, qualunque essa sia.")
+            testo += (tr(". La precisazione va messa per iscritto: è la richiesta che più spesso arriva agli uffici tecnici e che più spesso va respinta con una motivazione tecnica.\n\nPrima di sostituire il generatore va ridotto il fabbisogno: l'intervento sull'involucro ha una vita utile doppia rispetto a quella di qualunque impianto e riduce la taglia della macchina da installare, qualunque essa sia."))
         attivita.append(("Edifici pubblici ad alto fabbisogno", testo))
 
     if vero(riga.get("T12_FLAG_DEPURATORI")):
         attivita.append((
-            "Depuratore come sito di produzione",
-            "Il depuratore comunale può ospitare la produzione di idrogeno: è l'unico "
-            "impianto di proprietà pubblica che metta a disposizione insieme acqua di "
-            "processo, un utilizzo diretto dell'ossigeno prodotto dall'elettrolisi e un "
-            "impiego per il calore di scarto. Fra le attività qui elencate è la più "
-            "innovativa, e richiede uno studio di fattibilità dedicato prima di entrare "
-            "in un programma di spesa."))
+            tr("Depuratore come sito di produzione"),
+            tr("Il depuratore comunale può ospitare la produzione di idrogeno: è l'unico impianto di proprietà pubblica che metta a disposizione insieme acqua di processo, un utilizzo diretto dell'ossigeno prodotto dall'elettrolisi e un impiego per il calore di scarto. Fra le attività qui elencate è la più innovativa, e richiede uno studio di fattibilità dedicato prima di entrare in un programma di spesa.")))
 
     # --- urbanistica
     if not vero(riga.get("T27_FLAG_PUMS")) and not is_vuoto(riga.get("T27_FLAG_PUMS")):
         attivita.append((
             "Adeguamento degli strumenti urbanistici",
-            "Individuare nelle previsioni di piano le aree compatibili con lo stoccaggio e "
-            "il rifornimento di idrogeno. Non comporta spesa, non impegna "
-            "l'amministrazione a realizzare nulla, e accorcia di anni l'iter di qualunque "
-            "progetto futuro, anche di iniziativa privata. È l'azione con il miglior "
-            "rapporto fra costo ed effetto dell'intero piano."))
+            tr("Individuare nelle previsioni di piano le aree compatibili con lo stoccaggio e il rifornimento di idrogeno. Non comporta spesa, non impegna l'amministrazione a realizzare nulla, e accorcia di anni l'iter di qualunque progetto futuro, anche di iniziativa privata. È l'azione con il miglior rapporto fra costo ed effetto dell'intero piano.")))
 
     # --- aggregazione
     if vero(riga.get("T12_FLAG_JOINT_PROCUREMENT")) or vero(riga.get("T12_FLAG_NAHV")):
         attivita.append((
             "Aggregazione della domanda",
-            "Il Comune ha già dichiarato disponibilità ad appalti congiunti o aderisce "
-            "alla North Adriatic Hydrogen Valley. L'aggregazione incide sulla scala: un "
-            "impianto di produzione diventa sostenibile a partire da volumi che un "
-            "Comune di medie dimensioni raramente raggiunge da solo, mentre l'insieme "
-            "dei Comuni limitrofi li raggiunge. La disponibilità già dichiarata va "
-            "tradotta in un accordo con un perimetro e una scadenza."))
+            tr("Il Comune ha già dichiarato disponibilità ad appalti congiunti o aderisce alla North Adriatic Hydrogen Valley. L'aggregazione incide sulla scala: un impianto di produzione diventa sostenibile a partire da volumi che un Comune di medie dimensioni raramente raggiunge da solo, mentre l'insieme dei Comuni limitrofi li raggiunge. La disponibilità già dichiarata va tradotta in un accordo con un perimetro e una scadenza.")))
 
     if not attivita:
-        out.append("Non emergono attività di competenza esclusivamente comunale: le "
-                   "informazioni raccolte non sono sufficienti a individuarle. È il segnale "
-                   "che i questionari sui consumi e sulle flotte vanno completati prima di "
-                   "procedere.")
+        out.append(tr("Non emergono attività di competenza esclusivamente comunale: le informazioni raccolte non sono sufficienti a individuarle. È il segnale che i questionari sui consumi e sulle flotte vanno completati prima di procedere."))
         return "\n".join(out)
 
     for titolo, testo in attivita:
@@ -3528,31 +2609,18 @@ DATA_VERIFICA_STRUMENTI = "5 ottobre 2026"
 
 MISURE_PIANO = [
     ("PNIEC",
-     "Idrogeno rinnovabile circoscritto ai settori in cui l'elettrificazione "
-     "diretta non è praticabile; circa 5 GW di elettrolisi al 2030 per coprire "
-     "il 2% della domanda finale di energia.",
-     "L'intervento va motivato come **settore senza alternative**, non come "
-     "quota di idrogeno da raggiungere. È il criterio con cui viene letto in "
-     "istruttoria."),
+     tr("Idrogeno rinnovabile circoscritto ai settori in cui l'elettrificazione diretta non è praticabile; circa 5 GW di elettrolisi al 2030 per coprire il 2% della domanda finale di energia."),
+     tr("L'intervento va motivato come **settore senza alternative**, non come quota di idrogeno da raggiungere. È il criterio con cui viene letto in istruttoria.")),
     ("Piano Energetico Regionale FVG",
-     "Cinque azioni dedicate all'idrogeno. Obiettivo al 2030: 79% di energia "
-     "elettrica da fonti rinnovabili, con circa 3,3 GW di nuova potenza "
-     "rispetto al 2020, indirizzata soprattutto al fotovoltaico.",
-     "Le superfici censite nel percorso B sono il contributo del Comune a quei "
-     "3,3 GW: è così che vanno presentate in una candidatura, non come progetto "
-     "isolato."),
+     tr("Cinque azioni dedicate all'idrogeno. Obiettivo al 2030: 79% di energia elettrica da fonti rinnovabili, con circa 3,3 GW di nuova potenza rispetto al 2020, indirizzata soprattutto al fotovoltaico."),
+     tr("Le superfici censite nel percorso B sono il contributo del Comune a quei 3,3 GW: è così che vanno presentate in una candidatura, non come progetto isolato.")),
     ("Legge regionale 4/2023 (FVGreen)",
-     "Neutralità climatica del Friuli Venezia Giulia al 2045. Promuove "
-     "l'adesione al Patto dei Sindaci e l'adozione dei PAESC.",
-     "Il PAESC è il documento in cui questo piano si innesta. Se il Comune non "
-     "ce l'ha, farlo è il primo atto: senza, diversi canali di finanziamento "
-     "non sono nemmeno attivabili."),
+     tr("Neutralità climatica del Friuli Venezia Giulia al 2045. Promuove l'adesione al Patto dei Sindaci e l'adozione dei PAESC."),
+     tr("Il PAESC è il documento in cui questo piano si innesta. Se il Comune non ce l'ha, farlo è il primo atto: senza, diversi canali di finanziamento non sono nemmeno attivabili.")),
     ("Strategia Regionale per l'Idrogeno (dicembre 2025)",
      "Neutralità tecnologica, North Adriatic Hydrogen Valley, South H2 Corridor "
      "e decarbonizzazione delle filiere Hard-to-Abate regionali.",
-     "È il quadro da citare per candidarsi come area di produzione o come nodo "
-     "logistico, e per chiedere di essere inseriti nella programmazione "
-     "regionale."),
+     tr("È il quadro da citare per candidarsi come area di produzione o come nodo logistico, e per chiedere di essere inseriti nella programmazione regionale.")),
 ]
 
 # Strumenti di finanziamento.
@@ -3564,128 +2632,73 @@ MISURE_PIANO = [
 STRUMENTI = [
     # ---------------------------------------------------------------- edifici
     {"nome": "Conto Termico 3.0", "ambito": "edifici", "stato": "aperto",
-     "chi": "Comuni, anche tramite ESCO come soggetto responsabile",
-     "cosa": "Involucro 40%, involucro e impianti insieme 55%, trasformazione in "
-             "nZEB 65%, impianti a fonti rinnovabili termiche 65%. **Fino al 100% "
-             "per gli edifici dei Comuni sotto i 15.000 abitanti** destinati ad "
-             "attività pubbliche o sociali, per le scuole e per le strutture "
-             "sanitarie pubbliche.",
-     "nota": "Domande al GSE dal 2 febbraio 2026. È l'unico canale nazionale a "
-             "sportello realmente aperto a un Comune, e la prenotazione è "
-             "riservata proprio alla pubblica amministrazione. Il fotovoltaico "
-             "entra solo se abbinato alla sostituzione del generatore con una "
-             "pompa di calore."},
+     "chi": tr("Comuni, anche tramite ESCO come soggetto responsabile"),
+     "cosa": tr("Involucro 40%, involucro e impianti insieme 55%, trasformazione in nZEB 65%, impianti a fonti rinnovabili termiche 65%. **Fino al 100% per gli edifici dei Comuni sotto i 15.000 abitanti** destinati ad attività pubbliche o sociali, per le scuole e per le strutture sanitarie pubbliche."),
+     "nota": tr("Domande al GSE dal 2 febbraio 2026. È l'unico canale nazionale a sportello realmente aperto a un Comune, e la prenotazione è riservata proprio alla pubblica amministrazione. Il fotovoltaico entra solo se abbinato alla sostituzione del generatore con una pompa di calore.")},
     {"nome": "Diagnosi energetiche nel Conto Termico 3.0", "ambito": "studi",
      "stato": "aperto",
      "chi": "Pubbliche amministrazioni",
-     "cosa": "**100% del costo della diagnosi energetica** entro i massimali di "
-             "legge, con un anticipo del 50% alla richiesta.",
-     "nota": "È il modo più rapido per finanziare proprio i dati che alimentano "
-             "questo piano. Una condizione va però conosciuta prima di avviarla: "
-             "**il saldo viene erogato solo dopo la realizzazione di almeno uno "
-             "degli interventi che la diagnosi individua.** Chi si ferma alla "
-             "diagnosi trattiene il solo anticipo."},
+     "cosa": tr("**100% del costo della diagnosi energetica** entro i massimali di legge, con un anticipo del 50% alla richiesta."),
+     "nota": tr("È il modo più rapido per finanziare proprio i dati che alimentano questo piano. Una condizione va però conosciuta prima di avviarla: **il saldo viene erogato solo dopo la realizzazione di almeno uno degli interventi che la diagnosi individua.** Chi si ferma alla diagnosi trattiene il solo anticipo.")},
     # ----------------------------------------------------------- rinnovabili
     {"nome": "FER X - accesso diretto", "ambito": "rinnovabili", "stato": "aperto",
-     "chi": "Impianti fino a 1 MW; nessuna esclusione soggettiva per gli enti "
-            "pubblici",
-     "cosa": "Incentivo in accesso diretto per fotovoltaico, eolico, "
-             "idroelettrico e gas di depurazione, senza qualifica preliminare né "
-             "asta. Contingente 10 GW, validità fino al 31 dicembre 2030.",
-     "nota": "In vigore dal 7 agosto 2026: i lavori non possono essere iniziati "
-             "prima di quella data, e l'incentivo si chiede dopo l'entrata in "
-             "esercizio. I prezzi di riferimento sono di competenza ARERA: "
-             "verificarli prima di costruire un piano economico."},
+     "chi": tr("Impianti fino a 1 MW; nessuna esclusione soggettiva per gli enti pubblici"),
+     "cosa": tr("Incentivo in accesso diretto per fotovoltaico, eolico, idroelettrico e gas di depurazione, senza qualifica preliminare né asta. Contingente 10 GW, validità fino al 31 dicembre 2030."),
+     "nota": tr("In vigore dal 7 agosto 2026: i lavori non possono essere iniziati prima di quella data, e l'incentivo si chiede dopo l'entrata in esercizio. I prezzi di riferimento sono di competenza ARERA: verificarli prima di costruire un piano economico.")},
     {"nome": "FER X - procedure competitive", "ambito": "rinnovabili",
      "stato": "atteso",
      "chi": "Impianti sopra 1 MW, previa qualifica preliminare",
-     "cosa": "Aste bandite dal GSE, con calendario pluriennale.",
-     "nota": "La qualifica per la prima procedura è già scaduta. Per un impianto "
-             "sopra 1 MW il percorso è la tornata successiva, e va messa in conto "
-             "nel cronoprogramma."},
+     "cosa": tr("Aste bandite dal GSE, con calendario pluriennale."),
+     "nota": tr("La qualifica per la prima procedura è già scaduta. Per un impianto sopra 1 MW il percorso è la tornata successiva, e va messa in conto nel cronoprogramma.")},
     {"nome": "Comunità energetiche rinnovabili (CACER)", "ambito": "rinnovabili",
      "stato": "aperto",
-     "chi": "Comuni, come membri o come clienti finali",
-     "cosa": "**Tariffa incentivante** sull'energia condivisa, ancora "
-             "richiedibile. Il contributo in conto capitale del PNRR, fino al "
-             "40%, è invece chiuso alle domande.",
-     "nota": "La Regione ha aperto un proprio bando CER nel 2026 (40% sugli "
-             "impianti, 30% sugli accumuli, fino a 1 milione per richiedente): "
-             "l'edizione è chiusa, ma è il canale regionale da monitorare per la "
-             "riapertura. In FVG esiste anche una CER di area vasta a cui diverse "
-             "amministrazioni hanno già aderito."},
+     "chi": tr("Comuni, come membri o come clienti finali"),
+     "cosa": tr("**Tariffa incentivante** sull'energia condivisa, ancora richiedibile. Il contributo in conto capitale del PNRR, fino al 40%, è invece chiuso alle domande."),
+     "nota": tr("La Regione ha aperto un proprio bando CER nel 2026 (40% sugli impianti, 30% sugli accumuli, fino a 1 milione per richiedente): l'edizione è chiusa, ma è il canale regionale da monitorare per la riapertura. In FVG esiste anche una CER di area vasta a cui diverse amministrazioni hanno già aderito.")},
     # ---------------------------------------------------------------- flotte
     {"nome": "Rinnovo del trasporto pubblico locale", "ambito": "flotte",
      "stato": "chiuso",
      "chi": "Regioni e Comuni sopra i 100.000 abitanti",
-     "cosa": "Fondi PNRR per il parco autobus e Piano Strategico Nazionale "
-             "Mobilità Sostenibile.",
-     "nota": "Nessuno dei due è uno sportello aperto a un Comune di medie "
-             "dimensioni: si passa dalla Regione o dall'azienda di trasporto. La "
-             "strada praticabile è entrare nella programmazione regionale, non "
-             "candidarsi direttamente."},
+     "cosa": tr("Fondi PNRR per il parco autobus e Piano Strategico Nazionale Mobilità Sostenibile."),
+     "nota": tr("Nessuno dei due è uno sportello aperto a un Comune di medie dimensioni: si passa dalla Regione o dall'azienda di trasporto. La strada praticabile è entrare nella programmazione regionale, non candidarsi direttamente.")},
     # ------------------------------------------------------------ produzione
     {"nome": "PNRR - Hydrogen Valleys e misure sull'idrogeno", "ambito": "produzione",
      "stato": "chiuso",
      "chi": "Progetti già selezionati; nessuna finestra aperta",
      "cosa": "Produzione in aree industriali dismesse, stazioni di rifornimento, "
              "usi hard-to-abate.",
-     "nota": "La misura è in attuazione e in ritardo, con le scadenze di fine "
-             "lavori già maturate. Citarla come fonte di copertura in una "
-             "delibera oggi è un errore: serve semmai come precedente, per "
-             "dimostrare che il modello è già stato finanziato in regione."},
+     "nota": tr("La misura è in attuazione e in ritardo, con le scadenze di fine lavori già maturate. Citarla come fonte di copertura in una delibera oggi è un errore: serve semmai come precedente, per dimostrare che il modello è già stato finanziato in regione.")},
     {"nome": "Bandi regionali FVG sull'idrogeno", "ambito": "produzione",
      "stato": "chiuso",
-     "chi": "Prevalentemente imprese; una linea ammetteva anche le pubbliche "
-            "amministrazioni",
-     "cosa": "Produzione di idrogeno rinnovabile in aree dismesse, con intensità "
-             "molto elevate sulla spesa ammissibile.",
-     "nota": "Le edizioni finora aperte si sono chiuse e sono state assegnate a "
-             "imprese. È però il canale con la probabilità più alta di "
-             "riaprire: vale la pena farsi trovare con l'area individuata e "
-             "l'istruttoria urbanistica già avviata."},
+     "chi": tr("Prevalentemente imprese; una linea ammetteva anche le pubbliche amministrazioni"),
+     "cosa": tr("Produzione di idrogeno rinnovabile in aree dismesse, con intensità molto elevate sulla spesa ammissibile."),
+     "nota": tr("Le edizioni finora aperte si sono chiuse e sono state assegnate a imprese. È però il canale con la probabilità più alta di riaprire, e alla riapertura conta arrivare con l'area individuata e l'istruttoria urbanistica già avviata.")},
     # ----------------------------------------------------------- rifornimento
     {"nome": "CEF Transport e AFIF", "ambito": "rifornimento", "stato": "chiuso",
-     "chi": "Enti pubblici ammessi, con cofinanziamento di un istituto "
-            "finanziario",
-     "cosa": "Infrastrutture per i combustibili alternativi sulla rete TEN-T.",
-     "nota": "**Attenzione a un equivoco diffuso:** l'edizione 2026 è limitata "
-             "alla ricarica elettrica dei veicoli pesanti e non copre le stazioni "
-             "a idrogeno. Prima di impostare una candidatura va verificato il "
-             "perimetro tecnologico della call aperta in quel momento."},
+     "chi": tr("Enti pubblici ammessi, con cofinanziamento di un istituto finanziario"),
+     "cosa": tr("Infrastrutture per i combustibili alternativi sulla rete TEN-T."),
+     "nota": tr("L'edizione 2026 è limitata alla ricarica elettrica dei veicoli pesanti e non copre le stazioni a idrogeno, al contrario di quanto si legge spesso. Prima di impostare una candidatura va verificato il perimetro tecnologico della call aperta in quel momento.")},
     {"nome": "Innovation Fund e Banca europea dell'idrogeno", "ambito": "produzione",
      "stato": "non_comuni",
-     "chi": "Produttori di idrogeno, con almeno 5 MW di elettrolisi su un solo "
-            "sito",
-     "cosa": "Aste europee sul premio alla produzione di idrogeno rinnovabile.",
-     "nota": "Fuori scala per un Comune come beneficiario diretto. Rilevante solo "
-             "come canale del partner industriale: se un operatore vi propone un "
-             "impianto, è lì che andrà a cercare le risorse, ed è utile saperlo "
-             "prima di trattare."},
+     "chi": tr("Produttori di idrogeno, con almeno 5 MW di elettrolisi su un solo sito"),
+     "cosa": tr("Aste europee sul premio alla produzione di idrogeno rinnovabile."),
+     "nota": tr("Fuori scala per un Comune come beneficiario diretto. Rilevante solo come canale del partner industriale: se un operatore vi propone un impianto, è lì che andrà a cercare le risorse, ed è utile saperlo prima di trattare.")},
     # ------------------------------------------------------------------ studi
-    {"nome": "ELENA (Banca europea per gli investimenti)", "ambito": "studi",
+    {"nome": tr("ELENA (Banca europea per gli investimenti)"), "ambito": "studi",
      "stato": "aperto",
      "chi": "Autorità locali, anche in forma aggregata",
-     "cosa": "Fino al 90% dei costi di sviluppo: studi tecnici, diagnosi, business "
-             "plan, consulenza legale e finanziaria, gare, project management.",
-     "nota": "Sportello continuo, senza scadenze, ma la soglia di investimento "
-             "richiesta è alta: per un Comune di medie dimensioni è praticabile "
-             "solo aggregandosi con i vicini o passando dalla Regione. È un buon "
-             "motivo in più per costruire il progetto a scala sovracomunale."},
+     "cosa": tr("Fino al 90% dei costi di sviluppo: studi tecnici, diagnosi, business plan, consulenza legale e finanziaria, gare, project management."),
+     "nota": tr("Sportello continuo, senza scadenze, ma la soglia di investimento richiesta è alta: per un Comune di medie dimensioni è praticabile solo aggregandosi con i vicini o passando dalla Regione. È un buon motivo in più per costruire il progetto a scala sovracomunale.")},
     {"nome": "European City Facility e fondi di assistenza tecnica",
      "ambito": "studi", "stato": "atteso",
-     "chi": "Comuni ed enti locali dotati di un piano clima, tipicamente il PAESC",
-     "cosa": "Contributo forfettario per sviluppare un investment concept, cioè "
-             "il documento che trasforma un'idea in un progetto finanziabile.",
-     "nota": "Nuove call annunciate: importi e scadenze vanno verificati al "
-             "momento. Il requisito del PAESC è un'altra ragione per averlo."},
-    {"nome": "Supporto tecnico di FVG Energia e di APE FVG", "ambito": "studi",
+     "chi": tr("Comuni ed enti locali dotati di un piano clima, tipicamente il PAESC"),
+     "cosa": tr("Contributo forfettario per sviluppare un investment concept, cioè il documento che trasforma un'idea in un progetto finanziabile."),
+     "nota": tr("Nuove call annunciate: importi e scadenze vanno verificati al momento. Il requisito del PAESC è un'altra ragione per averlo.")},
+    {"nome": tr("Supporto tecnico di FVG Energia e di APE FVG"), "ambito": "studi",
      "stato": "aperto",
      "chi": "Comuni del Friuli Venezia Giulia",
-     "cosa": "Consulenza e assistenza tecnica sulla normativa energetica, sulle "
-             "diagnosi, sulle analisi di fattibilità e sulle comunità energetiche.",
-     "nota": "È gratuito, è già attivo ed è coperto da un accordo con ANCI FVG "
-             "fino al 2030. È il primo numero da chiamare, e costa solo una mail."},
+     "cosa": tr("Consulenza e assistenza tecnica sulla normativa energetica, sulle diagnosi, sulle analisi di fattibilità e sulle comunità energetiche."),
+     "nota": tr("Il servizio è attivo, non comporta oneri per il Comune ed è coperto da un accordo con ANCI FVG fino al 2030. Rappresenta il primo riferimento da attivare.")},
 ]
 
 ETICHETTE_STATO = {
@@ -3742,11 +2755,8 @@ def ambiti_pertinenti(riga) -> list:
 def _sezione_misure_piano() -> str:
     """Le misure di piano a cui agganciare la delibera o la candidatura."""
     out = ["#### A quali misure di piano si aggancia", "",
-           "Un intervento si finanzia se è riconoscibile dentro una "
-           "programmazione già approvata. Questa tabella serve a scriverlo nella "
-           "delibera e nella domanda: non sono fonti di risorse, sono le "
-           "motivazioni che le rendono ammissibili.", "",
-           "| Strumento di programmazione | Che cosa prevede | Come usarlo |",
+           tr("Un intervento si finanzia se è riconoscibile dentro una programmazione già approvata. Questa tabella serve a scriverlo nella delibera e nella domanda: non sono fonti di risorse, sono le motivazioni che le rendono ammissibili."), "",
+           tr("| Strumento di programmazione | Che cosa prevede | Come usarlo |"),
            "| --- | --- | --- |"]
     for nome, prevede, uso in MISURE_PIANO:
         out.append(f"| **{nome}** | {prevede} | {uso} |")
@@ -3754,69 +2764,77 @@ def _sezione_misure_piano() -> str:
     return "\n".join(out)
 
 
-def _sezione_strumenti(riga, livello) -> str:
-    """Strumenti di finanziamento, filtrati sulla situazione del Comune."""
-    pertinenti = ambiti_pertinenti(riga)
-    out = ["#### Strumenti di finanziamento", "",
-           "L'elenco indica dove cercare, non quanto si otterrà: dotazioni e "
-           "aliquote cambiano a ogni edizione. Sono riportate anche le voci "
-           "**chiuse o non accessibili a un Comune**, perché sono quelle che "
-           "circolano di più nella documentazione divulgativa e che fanno "
-           "perdere più tempo.", ""]
+AZIONABILI = ("aperto", "atteso")
 
-    aperti = []
-    for ambito in pertinenti:
+
+def _schede_strumenti() -> str:
+    """Il catalogo completo degli strumenti, per la Parte generale.
+
+    Qui stanno tutti, compresi i canali chiusi o riservati a soggetti diversi
+    da un ente locale: sono quelli che circolano di piu' nella documentazione
+    divulgativa, e sapere perche' non sono percorribili fa risparmiare tempo.
+    """
+    out = ["# Strumenti di finanziamento", "",
+           tr("Il catalogo indica dove cercare, non quanto si otterrà: dotazioni e aliquote variano a ogni edizione. L'Action Plan di ciascun Comune richiama i soli strumenti pertinenti alla propria situazione e rinvia a queste schede per il dettaglio."), ""]
+    for ambito in ORDINE_AMBITI:
         voci = [s for s in STRUMENTI if s["ambito"] == ambito]
         if not voci:
             continue
-        out.append(f"**{NOMI_AMBITO[ambito]}**")
-        out.append("")
-        out += ["| Strumento | Stato | A chi si rivolge | Che cosa copre |",
+        out += [f"## {NOMI_AMBITO[ambito]}", "",
+                "| Strumento | Stato | A chi si rivolge | Che cosa copre |",
                 "| --- | --- | --- | --- |"]
         for s in voci:
             out.append(f"| {s['nome']} | {ETICHETTE_STATO[s['stato']]} | "
                        f"{s['chi']} | {s['cosa']} |")
-            if s["stato"] == "aperto":
-                aperti.append(s["nome"])
         out.append("")
         for s in voci:
-            out.append(f"**{s['nome']}.** {s['nota']}")
-            out.append("")
+            out += [f"**{s['nome']}.** {s['nota']}", ""]
+    return "\n".join(out)
+
+
+def _sezione_strumenti(riga, livello) -> str:
+    """Gli strumenti pertinenti a questo Comune, senza le schede.
+
+    Le schede sono nella Parte generale: qui resta la selezione, che dipende
+    dagli ambiti di intervento emersi dai questionari e quindi dal Comune.
+    """
+    pertinenti = ambiti_pertinenti(riga)
+    out = ["#### Strumenti di finanziamento pertinenti", "",
+           tr("Gli strumenti selezionati in base agli ambiti di intervento emersi dall'analisi. Le schede di dettaglio, con requisiti e condizioni, sono riportate nella {a0}.").format(a0=TITOLO_GENERALE), ""]
+
+    aperti = []
+    righe = []
+    for ambito in pertinenti:
+        attivi = [s for s in STRUMENTI
+                  if s["ambito"] == ambito and s["stato"] in AZIONABILI]
+        for s in attivi:
+            righe.append(f"| {NOMI_AMBITO[ambito]} | {s['nome']} | "
+                         f"{ETICHETTE_STATO[s['stato']]} |")
+            if s["stato"] == "aperto":
+                aperti.append(s["nome"])
+    if righe:
+        out += ["| Ambito | Strumento | Stato |", "| --- | --- | --- |"]
+        out += righe
+        out.append("")
 
     esclusi = [NOMI_AMBITO[a] for a in ORDINE_AMBITI if a not in pertinenti]
     if esclusi:
-        out.append("Non sono riportati gli strumenti relativi a "
+        out.append(tr("Non sono riportati gli strumenti relativi a ")
                    + ", ".join(e.lower() for e in esclusi) +
-                   ": i dati raccolti non mostrano interventi di quel tipo sul "
-                   "territorio. Se la situazione cambia, l'elenco si aggiorna da "
-                   "sé alla rigenerazione del piano.")
+                   tr(": i dati raccolti non mostrano interventi di quel tipo sul territorio. Se la situazione cambia, l'elenco si aggiorna da sé alla rigenerazione del piano."))
         out.append("")
 
     if aperti:
-        out.append("**Che cosa è davvero attivabile adesso:** "
-                   + ", ".join(aperti) + ". Tutto il resto richiede di attendere "
-                   "una riapertura, o passa da un altro soggetto.")
+        out.append("**Attivabili allo stato attuale:** " + ", ".join(aperti) +
+                   tr(". I restanti sono subordinati a una riapertura o fanno capo a soggetti diversi dall'Amministrazione."))
         out.append("")
 
     if livello == "L1":
-        out.append("Al livello di maturità rilevato, la voce da usare per prima è "
-                   "la diagnosi energetica nel Conto Termico 3.0: è coperta fino "
-                   "all'intero costo, produce i dati che tutte le altre "
-                   "candidature richiedono, e non impegna il Comune in nulla "
-                   "d'altro.")
+        out.append(tr("Al livello di maturità rilevato, la voce da usare per prima è la diagnosi energetica nel Conto Termico 3.0: è coperta fino all'intero costo, produce i dati che tutte le altre candidature richiedono, e non impegna il Comune in nulla d'altro."))
     else:
-        out.append("La sequenza consigliata è: prima i fondi per diagnosi, studi "
-                   "e progettazione, che producono i documenti richiesti dagli "
-                   "altri bandi; poi la candidatura sulle infrastrutture, "
-                   "allegando i contratti di acquisto come prova della domanda; "
-                   "infine i contributi sulle flotte, che vanno richiesti quando "
-                   "il rifornimento è certo e non prima.")
+        out.append(tr("La sequenza consigliata è: prima i fondi per diagnosi, studi e progettazione, che producono i documenti richiesti dagli altri bandi; poi la candidatura sulle infrastrutture, allegando i contratti di acquisto come prova della domanda; infine i contributi sulle flotte, che vanno richiesti quando il rifornimento è certo e non prima."))
     out.append("")
-    out.append(f"> Ricognizione aggiornata al {DATA_VERIFICA_STRUMENTI}. Gli "
-               "strumenti di finanziamento cambiano più in fretta di questo "
-               "documento: prima di impostare una candidatura va verificato lo "
-               "stato della misura, e il supporto tecnico regionale è il modo "
-               "più rapido per farlo.")
+    out.append(tr("> Ricognizione aggiornata al {a0}. Gli strumenti di finanziamento cambiano più in fretta di questo documento: prima di impostare una candidatura va verificato lo stato della misura, e il supporto tecnico regionale è il modo più rapido per farlo.").format(a0=DATA_VERIFICA_STRUMENTI))
     out.append("")
     return "\n".join(out)
 
@@ -3841,22 +2859,18 @@ def componenti_investimento(riga):
     if capex_prod:
         componenti.append(("Impianto di produzione", capex_prod * 1e6,
                            "Operatore privato o società mista",
-                           "Il Comune conferisce aree, autorizzazioni e domanda; "
-                           "l'investimento è di norma a carico di un partner industriale."))
+                           tr("Il Comune conferisce aree, autorizzazioni e domanda; l'investimento è di norma a carico di un partner industriale.")))
     # Le connessioni elettriche sono già dentro il CAPEX dell'impianto: il tool 2.6
     # le restituisce come "di cui". Elencarle come voce autonoma le sommava una
     # seconda volta e il totale usciva gonfiato.
     if connessioni and not capex_prod:
         componenti.append(("Connessioni elettriche", connessioni,
                            "Titolare dell'impianto",
-                           "Costo a carico di chi realizza l'impianto, ma soggetto ai "
-                           "tempi del distributore: va verificato prima di ogni impegno."))
+                           tr("Costo a carico di chi realizza l'impianto, ma soggetto ai tempi del distributore: va verificato prima di ogni impegno.")))
     if capex_hrs:
         componenti.append(("Stazione di rifornimento", capex_hrs,
                            "Operatore del settore carburanti",
-                           "Raramente realizzata direttamente da un Comune. Il ruolo "
-                           "dell'ente è mettere a disposizione l'area e garantire i tempi "
-                           "autorizzativi."))
+                           tr("Raramente realizzata direttamente da un Comune. Il ruolo dell'ente è mettere a disposizione l'area e garantire i tempi autorizzativi.")))
     if delta_tco and delta_tco > 0:
         componenti.append(("Differenziale sulla flotta", delta_tco,
                            "Comune",
@@ -3875,21 +2889,12 @@ def _sezione_investimento(riga, livello) -> str:
 
     out = ["### Piano di investimento", ""]
     if ha_importi:
-        out += ["Gli importi delle sezioni precedenti sono costi di realizzazione, non "
-                "impegni di bilancio del Comune. Questa sezione li ripartisce per "
-                "soggetto, indica gli strumenti di finanziamento a cui ciascuna "
-                "componente può accedere e li colloca nel tempo.", ""]
+        out += [tr("Gli importi delle sezioni precedenti sono costi di realizzazione, non impegni di bilancio del Comune. Questa sezione li ripartisce per soggetto, indica gli strumenti di finanziamento a cui ciascuna componente può accedere e li colloca nel tempo."), ""]
     else:
         # Senza dati dai tool 2.6 e 2.8 non esiste alcun importo: la frase sopra
         # rimandava a "importi delle sezioni precedenti" che non c'erano.
-        out += ["Nessuna delle analisi svolte ha prodotto un importo: i moduli che "
-                "dimensionano l'impianto di produzione e la stazione di rifornimento non "
-                "risultano compilati, e il differenziale sulla flotta non è stato "
-                "calcolato. Questa sezione non può quindi ripartire costi fra soggetti: "
-                "indica dove cercare le risorse e come scaglionare la spesa, perché sono "
-                "informazioni utili anche prima di conoscere le cifre.", "",
-                "Il primo importo da determinare è quello dello studio di fattibilità, "
-                "che è anche la sola spesa certa di questo piano nel primo biennio.", ""]
+        out += [tr("Nessuna delle analisi svolte ha prodotto un importo: i moduli che dimensionano l'impianto di produzione e la stazione di rifornimento non risultano compilati, e il differenziale sulla flotta non è stato calcolato. Questa sezione non può quindi ripartire costi fra soggetti: indica dove cercare le risorse e come scaglionare la spesa, perché sono informazioni utili anche prima di conoscere le cifre."), "",
+                tr("Il primo importo da determinare è quello dello studio di fattibilità, che è anche la sola spesa certa di questo piano nel primo biennio."), ""]
 
     # --- ripartizione per soggetto
     componenti, connessioni = componenti_investimento(riga)
@@ -3908,21 +2913,13 @@ def _sezione_investimento(riga, livello) -> str:
         quota_comune = sum(i for n, i, s, _ in componenti if s == "Comune")
         totale = sum(i for _, i, _, _ in componenti)
         if totale:
-            out.append(f"Sul totale di Euro {formatta_numero(totale)}, la quota "
-                       f"riconducibile direttamente al bilancio comunale è di Euro "
-                       f"{formatta_numero(quota_comune)}, pari "
-                       f"{percentuale_a(quota_comune / totale * 100)}. "
-                       "È il numero da portare in Consiglio: il resto misura la dimensione "
-                       "del progetto, non l'impegno dell'ente.")
+            out.append(tr("Sul totale di Euro {a0}, la quota riconducibile direttamente al bilancio comunale è di Euro {a1}, pari {a2}. È il numero da portare in Consiglio: il resto misura la dimensione del progetto, non l'impegno dell'ente.").format(a0=formatta_numero(totale), a1=formatta_numero(quota_comune), a2=percentuale_a(quota_comune / totale * 100)))
             out.append("")
         for nome, _, _, nota in componenti:
             out.append(f"**{nome}.** {nota}")
             out.append("")
         if connessioni and capex_prod:
-            out.append("**Connessioni elettriche.** Sono comprese nell'investimento "
-                       "dell'impianto, non si sommano a esso. Il costo è di chi realizza "
-                       "l'impianto, ma dipende dai tempi del distributore: va verificato "
-                       "prima di ogni impegno.")
+            out.append(tr("**Connessioni elettriche.** Sono comprese nell'investimento dell'impianto, non si sommano a esso. Il costo è di chi realizza l'impianto, ma dipende dai tempi del distributore: va verificato prima di ogni impegno."))
             out.append("")
 
     # --- misure di piano e strumenti di finanziamento
@@ -3931,30 +2928,17 @@ def _sezione_investimento(riga, livello) -> str:
 
     # --- scaglionamento
     out.append("#### Scaglionamento della spesa")
-    out.append("La spesa non si concentra in un esercizio. La ripartizione indicativa che "
-               "segue serve alla programmazione di bilancio pluriennale, ed è la ragione "
-               "per cui il cronoprogramma va approvato prima e non dopo il piano "
-               "finanziario.")
+    out.append(tr("La spesa non si concentra in un esercizio. La ripartizione indicativa che segue serve alla programmazione di bilancio pluriennale, ed è la ragione per cui il cronoprogramma va approvato prima e non dopo il piano finanziario."))
     out.append("")
     fasi_spesa = [
-        ("Primo biennio", "Studi di fattibilità, progettazione preliminare, verifiche di "
-                          "rete e adeguamenti urbanistici. È la quota minore in valore ma "
-                          "quella che sblocca tutto il resto, e va coperta con risorse "
-                          "proprie o con fondi di assistenza tecnica."),
-        ("Secondo biennio", "Progettazione definitiva, iter autorizzativi e candidature ai "
-                            "bandi. La spesa resta contenuta, ma richiede continuità: un "
-                            "iter interrotto va quasi sempre ricominciato."),
-        ("Terzo biennio", "Realizzazione delle infrastrutture e primi acquisti di mezzi. È "
-                          "qui che si concentra la spesa, ed è qui che i contributi "
-                          "ottenuti nella fase precedente devono essere già acquisiti."),
+        ("Primo biennio", tr("Studi di fattibilità, progettazione preliminare, verifiche di rete e adeguamenti urbanistici. È la quota minore in valore ma quella che sblocca tutto il resto, e va coperta con risorse proprie o con fondi di assistenza tecnica.")),
+        ("Secondo biennio", tr("Progettazione definitiva, iter autorizzativi e candidature ai bandi. La spesa resta contenuta, ma richiede continuità: un iter interrotto va quasi sempre ricominciato.")),
+        ("Terzo biennio", tr("Realizzazione delle infrastrutture e primi acquisti di mezzi. È qui che si concentra la spesa, ed è qui che i contributi ottenuti nella fase precedente devono essere già acquisiti.")),
     ]
     out += ["| Periodo | Contenuto |", "| --- | --- |"]
     out += [f"| {p} | {t} |" for p, t in fasi_spesa]
     out.append("")
-    out.append("> Gli importi per periodo non sono qui quantificati perché dipendono dalle "
-               "scelte progettuali e dall'esito delle candidature. La quantificazione è il "
-               "primo prodotto atteso dallo studio di fattibilità, e va inserita in questo "
-               "piano al suo aggiornamento.")
+    out.append(tr("> Gli importi per periodo non sono qui quantificati perché dipendono dalle scelte progettuali e dall'esito delle candidature. La quantificazione è il primo prodotto atteso dallo studio di fattibilità, e va inserita in questo piano al suo aggiornamento."))
     return "\n".join(out)
 
 
@@ -3972,15 +2956,8 @@ def _sezione_sostenibilita(riga) -> str:
                       "T26_CO2_EVITATA_TON_ANNO", "T22_EMISSIONI_EVITATE_TCO2",
                       "T24_EMISSIONI_EVITATE_KGCO2_ANNO"))
     if not _ha_numeri:
-        out += ["La valutazione di sostenibilità economica e climatica richiede i risultati "
-                "dei moduli di calcolo: il costo livellato dell'idrogeno e il tempo di "
-                "ritorno vengono dal tool 2.6, il prezzo di pareggio alla pompa dal tool "
-                "2.8, le emissioni evitate dai tool 2.2 e 2.4. Nessuno di questi risulta "
-                "compilato per il Comune, quindi gli indicatori non sono calcolabili e non "
-                "vengono stimati: una cifra inventata qui si ritroverebbe in una domanda "
-                "di finanziamento.", "",
-                "Resta valido, e indipendente dai dati, il quadro degli obiettivi di lungo "
-                "periodo con cui il piano deve risultare coerente.", ""]
+        out += [tr("La valutazione di sostenibilità economica e climatica richiede i risultati dei moduli di calcolo: il costo livellato dell'idrogeno e il tempo di ritorno vengono dal tool 2.6, il prezzo di pareggio alla pompa dal tool 2.8, le emissioni evitate dai tool 2.2 e 2.4. Nessuno di questi risulta compilato per il Comune, quindi gli indicatori non sono calcolabili e non vengono stimati: una cifra inventata qui si ritroverebbe in una domanda di finanziamento."), "",
+                tr("Resta valido, e indipendente dai dati, il quadro degli obiettivi di lungo periodo con cui il piano deve risultare coerente."), ""]
 
     capex_prod = numero(riga.get("T26_CAPEX_TOTALE_MLN"))
     capex_hrs = numero(riga.get("T28_CAPEX_COMPLESSIVO_EURO"))
@@ -4009,18 +2986,13 @@ def _sezione_sostenibilita(riga) -> str:
         if len(voci_capex) > 1:
             out.append(f"| **Totale** | **Euro {formatta_numero(totale)}** |")
         out.append("")
-        nota = ("Gli importi non sono tutti a carico dell'amministrazione: la produzione "
-                "e la stazione sono investimenti che nella maggior parte dei casi vengono "
-                "realizzati da operatori privati o da società miste, con il Comune che "
-                "conferisce aree, autorizzazioni e domanda garantita.")
+        nota = (tr("Gli importi non sono tutti a carico dell'amministrazione: la produzione e la stazione sono investimenti che nella maggior parte dei casi vengono realizzati da operatori privati o da società miste, con il Comune che conferisce aree, autorizzazioni e domanda garantita."))
         # La frase sul differenziale di flotta compariva anche dove il 2.2 non era
         # stato compilato e nessuna flotta era in gioco.
         if delta_tco and delta_tco > 0:
-            nota += (" Il differenziale sulla flotta è invece interamente pubblico, ed è "
-                     "la voce su cui si concentrano i contributi in conto capitale.")
+            nota += (tr(" Il differenziale sulla flotta è invece interamente pubblico, ed è la voce su cui si concentrano i contributi in conto capitale."))
         else:
-            nota += (" Nessuna voce di questo quadro grava direttamente sul bilancio "
-                     "comunale: il contributo dell'ente è in aree, atti e tempi.")
+            nota += (tr(" Nessuna voce di questo quadro grava direttamente sul bilancio comunale: il contributo dell'ente è in aree, atti e tempi."))
         out.append(nota)
         out.append("")
 
@@ -4031,23 +3003,15 @@ def _sezione_sostenibilita(riga) -> str:
     if breakeven is not None:
         righe.append(f"| Prezzo minimo alla pompa | Euro {formatta_numero(breakeven)}/kg |")
     if payback is not None:
-        righe.append(f"| Tempo di ritorno dell'impianto di produzione | {formatta_numero(payback)} anni |")
+        righe.append(tr("| Tempo di ritorno dell'impianto di produzione | {a0} anni |").format(a0=formatta_numero(payback)))
     if righe:
         out.append("#### Ritorno dell'investimento")
         out += ["| Indicatore | Valore |", "| --- | --- |"] + righe + [""]
         if payback is not None:
             if payback <= PAYBACK_ACCETTABILE_ANNI:
-                out.append(f"Un ritorno dell'ordine di {circa(payback)} anni rientra "
-                           "nell'orizzonte di un investimento infrastrutturale ordinario "
-                           "ed è compatibile con la durata delle concessioni e dei "
-                           "contratti di acquisto pluriennali.")
+                out.append(tr("Un ritorno dell'ordine di {a0} anni rientra nell'orizzonte di un investimento infrastrutturale ordinario ed è compatibile con la durata delle concessioni e dei contratti di acquisto pluriennali.").format(a0=circa(payback)))
             else:
-                out.append(f"Un ritorno dell'ordine di {circa(payback)} anni eccede "
-                           "l'orizzonte che un'amministrazione può assumere da sola. Non "
-                           "rende il progetto irrealizzabile, ma ne determina la forma: "
-                           "serve un partner industriale che porti capitale e gestione, "
-                           "oppure un contributo in conto capitale che riduca la quota da "
-                           "ammortizzare.")
+                out.append(tr("Un ritorno dell'ordine di {a0} anni eccede l'orizzonte che un'amministrazione può assumere da sola. Non rende il progetto irrealizzabile, ma ne determina la forma: serve un partner industriale che porti capitale e gestione, oppure un contributo in conto capitale che riduca la quota da ammortizzare.").format(a0=circa(payback)))
             out.append("")
 
     # --- impatto climatico
@@ -4075,58 +3039,27 @@ def _sezione_sostenibilita(riga) -> str:
         if totale and totale_co2 > 0:
             anni = 20
             costo_ton = totale / (totale_co2 * anni)
-            out.append(f"Rapportando l'investimento complessivo, pari a "
-                       f"{circa(totale / 1e6)} milioni di euro, alle "
-                       f"{circa(totale_co2)} tonnellate di CO2 evitate ogni anno su un "
-                       f"orizzonte di {anni} anni — quindi "
-                       f"{circa(totale_co2 * anni)} tonnellate complessive — il costo "
-                       f"della tonnellata evitata è dell'ordine di "
-                       f"**Euro {circa(costo_ton)}**.")
+            out.append(tr("Rapportando l'investimento complessivo, pari a {a0} milioni di euro, alle {a1} tonnellate di CO2 evitate ogni anno su un orizzonte di {a2} anni — quindi {a3} tonnellate complessive — il costo della tonnellata evitata è dell'ordine di **Euro {a4}**.").format(a0=circa(totale / 1e6), a1=circa(totale_co2), a2=anni, a3=circa(totale_co2 * anni), a4=circa(costo_ton)))
             out.append("")
             if costo_ton <= 100:
-                out.append("È un valore che regge il confronto con qualunque altra misura "
-                           "di decarbonizzazione: sotto i cento euro a tonnellata "
-                           "l'intervento è efficiente in senso assoluto, non solo "
-                           "rispetto alle alternative a idrogeno.")
+                out.append(tr("È un valore che regge il confronto con qualunque altra misura di decarbonizzazione: sotto i cento euro a tonnellata l'intervento è efficiente in senso assoluto, non solo rispetto alle alternative a idrogeno."))
             elif costo_ton <= 500:
-                out.append("È un valore nella media degli interventi su settori "
-                           "difficili da abbattere. Va confrontato con quanto costerebbe "
-                           "evitare la stessa CO2 con altre misure sul territorio: se "
-                           "l'efficienza energetica degli edifici o l'elettrificazione "
-                           "della mobilità leggera costano meno, quelle vanno fatte prima.")
+                out.append(tr("È un valore nella media degli interventi su settori difficili da abbattere. Va confrontato con quanto costerebbe evitare la stessa CO2 con altre misure sul territorio: se l'efficienza energetica degli edifici o l'elettrificazione della mobilità leggera costano meno, quelle vanno fatte prima."))
             else:
-                out.append("È un valore alto. Non significa che l'intervento sia sbagliato "
-                           "— i settori Hard-to-Abate costano di più proprio perché non "
-                           "hanno alternative — ma significa che va motivato con la "
-                           "necessità tecnica, non con l'efficienza climatica. Le stesse "
-                           "risorse impiegate altrove eviterebbero più emissioni.")
+                out.append(tr("È un valore alto. Non significa che l'intervento sia sbagliato — i settori Hard-to-Abate costano di più proprio perché non hanno alternative — ma significa che va motivato con la necessità tecnica, non con l'efficienza climatica. Le stesse risorse impiegate altrove eviterebbero più emissioni."))
             out.append("")
-            out.append("> Il calcolo rapporta l'intero investimento alle emissioni evitate "
-                       f"in {anni} anni di esercizio, senza attualizzazione e senza "
-                       "considerare i contributi pubblici: è un ordine di grandezza per "
-                       "confrontare misure alternative, non un indicatore finanziario.")
+            out.append(tr("> Il calcolo rapporta l'intero investimento alle emissioni evitate in {a0} anni di esercizio, senza attualizzazione e senza considerare i contributi pubblici: è un ordine di grandezza per confrontare misure alternative, non un indicatore finanziario.").format(a0=anni))
             out.append("")
 
     # --- coerenza con gli obiettivi climatici
-    out.append("#### Coerenza con gli obiettivi di lungo periodo")
-    obiettivi = ["La **Legge regionale 4/2023** fissa la neutralità climatica del Friuli "
-                 "Venezia Giulia al 2045: gli interventi di questo piano vanno "
-                 "programmati perché siano in esercizio, non in progetto, entro quella "
-                 "data."]
+    out.append(tr("#### Coerenza con gli obiettivi di lungo periodo"))
+    obiettivi = [tr("La **Legge regionale 4/2023** fissa la neutralità climatica del Friuli Venezia Giulia al 2045: gli interventi di questo piano vanno programmati perché siano in esercizio, non in progetto, entro quella data.")]
     if vero(riga.get("T12_FLAG_NAHV")):
-        obiettivi.append("Il Comune aderisce alla **North Adriatic Hydrogen Valley**, che "
-                         "punta a 5.000 tonnellate annue di idrogeno rinnovabile su scala "
-                         "transfrontaliera: il fabbisogno locale rilevato va letto come "
-                         "quota di quel target, non come progetto isolato.")
-    obiettivi.append("Il **PNIEC** assegna all'idrogeno rinnovabile un ruolo circoscritto "
-                     "ai settori senza alternative: la coerenza con quel quadro non si "
-                     "misura dalla quantità di idrogeno impiegata, ma dalla correttezza "
-                     "degli impieghi scelti.")
+        obiettivi.append(tr("Il Comune aderisce alla **North Adriatic Hydrogen Valley**, che punta a 5.000 tonnellate annue di idrogeno rinnovabile su scala transfrontaliera: il fabbisogno locale rilevato va letto come quota di quel target, non come progetto isolato."))
+    obiettivi.append(tr("Il **PNIEC** assegna all'idrogeno rinnovabile un ruolo circoscritto ai settori senza alternative: la coerenza con quel quadro non si misura dalla quantità di idrogeno impiegata, ma dalla correttezza degli impieghi scelti."))
     out += [f"- {o}" for o in obiettivi]
     out.append("")
-    out.append("> Il presente Action Plan è un documento vivo: va aggiornato a ogni "
-               "variazione rilevante del quadro normativo, tecnologico o finanziario, e "
-               "riesaminato comunque prima di ogni candidatura a finanziamento.")
+    out.append(tr("> Il presente Action Plan è un documento vivo: va aggiornato a ogni variazione rilevante del quadro normativo, tecnologico o finanziario, e riesaminato comunque prima di ogni candidatura a finanziamento."))
     return "\n".join(out)
 
 
@@ -4144,7 +3077,54 @@ def normalizza_uscita(testo: str) -> str:
     testo = re.sub(r"`([^`\n]+)`", r"\1", testo)
     testo = re.sub(r"(?<![\*\w])\*(?!\*)([^\*\n]{1,160}?)(?<![\*\s])\*(?!\*)",
                    r"**\1**", testo)
-    return testo
+    return _sottotitoli_brevi(testo)
+
+
+# Sotto questa lunghezza un sottoparagrafo non e' una sezione: e' una frase con
+# un titolo sopra. Il valore e' tarato sulle cinque righe di stampa.
+SOGLIA_SOTTOTITOLO = 420
+
+
+def _sottotitoli_brevi(testo: str) -> str:
+    """Un #### con poche righe sotto diventa un grassetto a inizio paragrafo.
+
+    Il documento era costellato di sottoparagrafi da tre righe, che spezzano la
+    lettura e gonfiano l'indice senza aggiungere struttura. La conversione si
+    fa qui, una volta per tutte, invece che ricordandosene a ogni punto in cui
+    si scrive un titolo.
+
+    Si convertono solo i sottoparagrafi di sola prosa: un titolo che introduce
+    una tabella o un elenco non puo' essere assorbito nella riga che segue.
+    """
+    fuori, i = [], 0
+    righe = testo.split("\n")
+    while i < len(righe):
+        riga = righe[i]
+        if not riga.startswith("#### "):
+            fuori.append(riga)
+            i += 1
+            continue
+
+        corpo, j = [], i + 1
+        while j < len(righe) and not righe[j].startswith("#"):
+            corpo.append(righe[j])
+            j += 1
+        testo_corpo = "\n".join(corpo).strip()
+        strutturato = any(r.lstrip().startswith(("|", "-", "*", ">"))
+                          or re.match(r"^\s*\d+[.)]\s", r) for r in corpo)
+
+        if testo_corpo and not strutturato and len(testo_corpo) < SOGLIA_SOTTOTITOLO:
+            titolo = riga[5:].strip().rstrip(".")
+            primo, _, resto = testo_corpo.partition("\n\n")
+            fuori.append(f"**{titolo}.** " + primo.replace("\n", " ").strip())
+            if resto.strip():
+                fuori += ["", resto.strip()]
+            fuori.append("")
+        else:
+            fuori.append(riga)
+            fuori += corpo
+        i = j
+    return "\n".join(fuori)
 
 
 # =============================================================================
@@ -4184,61 +3164,26 @@ def _verdetto_sintesi(riga, livello, profilo, dom, prod) -> str:
     copertura = (prod / dom * 100) if (dom and prod) else None
 
     if not dom and not prod:
-        return ("**Questo piano è, per ora, un inquadramento.** Dai dati raccolti non "
-                "risulta né una domanda di idrogeno quantificata né una capacità di "
-                "produzione dimensionata, quindi nessuna delle valutazioni economiche "
-                "può essere svolta. Non significa che l'idrogeno non serva: significa "
-                "che non lo sappiamo ancora, e le pagine che seguono dicono quali "
-                "verifiche lo stabilirebbero. È un risultato utile: evita di avviare "
-                "uno studio di fattibilità su un'ipotesi che potrebbe non reggere.")
+        return (tr("**Questo piano è, per ora, un inquadramento.** Dai dati raccolti non risulta né una domanda di idrogeno quantificata né una capacità di produzione dimensionata, quindi nessuna delle valutazioni economiche può essere svolta. Non significa che l'idrogeno non serva: significa che non lo sappiamo ancora, e le pagine che seguono dicono quali verifiche lo stabilirebbero. È un risultato utile: evita di avviare uno studio di fattibilità su un'ipotesi che potrebbe non reggere."))
 
     if dom and not prod:
-        testo = (f"**Sul territorio esiste una domanda potenziale di circa "
-                 f"{circa(dom)} tonnellate di idrogeno all'anno**, ma non è "
-                 "ancora stato verificato dove e a che costo produrle. È la verifica "
-                 "che decide tutto il resto: senza, la domanda resta un numero che non "
-                 "si può né contrattualizzare né finanziare.")
+        testo = (tr("**Sul territorio esiste una domanda potenziale di circa {a0} tonnellate di idrogeno all'anno**, ma non è ancora stato verificato dove e a che costo produrle. È la verifica che decide tutto il resto: senza, la domanda resta un numero che non si può né contrattualizzare né finanziare.").format(a0=circa(dom)))
         if dom < SOGLIA_MASSA_CRITICA_TON:
-            testo += (f" Il volume è inoltre sotto le "
-                      f"{circa(SOGLIA_MASSA_CRITICA_TON)} t/anno assunte come "
-                      "soglia di sostenibilità per un progetto autonomo: da solo il "
-                      "Comune non fa massa critica, e la strada praticabile è "
-                      "l'aggregazione con i territori vicini.")
+            testo += (tr(" Il volume è inoltre sotto le {a0} t/anno assunte come soglia di sostenibilità per un progetto autonomo: da solo il Comune non fa massa critica, e la strada praticabile è l'aggregazione con i territori vicini.").format(a0=circa(SOGLIA_MASSA_CRITICA_TON)))
         if provvisoria:
-            testo += (" **Il dato va però confermato**: le aziende da cui deriva non "
-                      "hanno un codice ATECO classificabile, quindi non è accertato che "
-                      "l'idrogeno sia per loro tecnicamente necessario.")
+            testo += (tr(" **Il dato va però confermato**: le aziende da cui deriva non hanno un codice ATECO classificabile, quindi non è accertato che l'idrogeno sia per loro tecnicamente necessario."))
         return testo
 
     if prod and not dom:
-        return (f"**Il territorio potrebbe produrre circa {circa(prod)} "
-                "tonnellate di idrogeno all'anno, ma non risulta chi le comprerebbe.** "
-                "È la configurazione più rischiosa: un impianto senza acquirente "
-                "contrattualizzato lavora a carico parziale e il costo del chilogrammo "
-                "sale in proporzione. Prima di qualunque decisione sull'impianto va "
-                "completato il censimento della domanda.")
+        return (tr("**Il territorio potrebbe produrre circa {a0} tonnellate di idrogeno all'anno, ma non risulta chi le comprerebbe.** È la configurazione più rischiosa: un impianto senza acquirente contrattualizzato lavora a carico parziale e il costo del chilogrammo sale in proporzione. Prima di qualunque decisione sull'impianto va completato il censimento della domanda.").format(a0=circa(prod)))
 
     saldo = prod - dom
     if saldo < 0:
-        testo = (f"**Domanda e produzione sono entrambe quantificate, e non si "
-                 f"coprono.** Il territorio consumerebbe circa {circa(dom)} "
-                 f"tonnellate all'anno e ne produrrebbe {circa(prod)}: "
-                 f"{percentuale(arrotonda(copertura))} del fabbisogno, con "
-                 f"**{circa(abs(saldo))} tonnellate da approvvigionare fuori "
-                 "dal territorio comunale**. Su questo divario si misura la convenienza "
-                 "dell'aggregazione sovracomunale: da soli, quella quota si compra "
-                 "sul mercato a prezzi "
-                 "su cui l'ente non ha alcuna leva.")
+        testo = (tr("**Domanda e produzione sono entrambe quantificate, e non si coprono.** Il territorio consumerebbe circa {a0} tonnellate all'anno e ne produrrebbe {a1}: {a2} del fabbisogno, con **{a3} tonnellate da approvvigionare fuori dal territorio comunale**. Il divario costituisce il principale argomento a favore dell'aggregazione sovracomunale: in forma isolata, tale quota va acquisita sul mercato a condizioni di prezzo non negoziabili dal singolo ente.").format(a0=circa(dom), a1=circa(prod), a2=percentuale(arrotonda(copertura)), a3=circa(abs(saldo))))
     elif saldo > 0:
-        testo = (f"**La produzione ipotizzata eccede la domanda locale** di circa "
-                 f"{circa(saldo)} tonnellate all'anno. L'eccedenza va trattata come un "
-                 "rischio: serve un acquirente esterno "
-                 "contrattualizzato prima della costruzione, oppure l'impianto va "
-                 "ridimensionato.")
+        testo = (tr("**La produzione ipotizzata eccede la domanda locale** di circa {a0} tonnellate all'anno. L'eccedenza va trattata come un rischio: serve un acquirente esterno contrattualizzato prima della costruzione, oppure l'impianto va ridimensionato.").format(a0=circa(saldo)))
     else:
-        testo = ("**Domanda e produzione si equivalgono.** La configurazione è la più "
-                 "efficiente sulla carta e la più fragile nei fatti: basta che un "
-                 "utilizzatore si sfili perché l'impianto resti scoperto.")
+        testo = (tr("**Domanda e produzione si equivalgono.** La configurazione è la più efficiente sulla carta e la più fragile nei fatti: basta che un utilizzatore si sfili perché l'impianto resti scoperto."))
     if mancanti:
         testo += (f" L'analisi resta parziale: {len(mancanti)} questionari su "
                   f"{len(TESTIMONE_QUESTIONARIO)} non risultano compilati.")
@@ -4251,38 +3196,25 @@ def _mosse_sintesi(riga, livello, profilo, dom, prod) -> list:
     mancanti = questionari_mancanti(riga)
 
     if domanda_provvisoria(riga):
-        mosse.append("**Verificare i codici ATECO** delle aziende censite: tutta la "
-                     "catena di calcolo che segue vi si appoggia, e oggi non è "
-                     "accertata. Si risolve con una telefonata per azienda.")
+        mosse.append(tr("**Verificare i codici ATECO** delle aziende censite: tutta la catena di calcolo che segue vi si appoggia, e oggi non è accertata. Si risolve con una telefonata per azienda."))
 
     if mancanti:
         quali = ", ".join(f"il {c} ({n})" for c, n in mancanti[:3])
         mosse.append(f"**Completare i questionari mancanti**: {quali}"
                      + (" e gli altri" if len(mancanti) > 3 else "") +
-                     ". Finché restano vuoti, le sezioni corrispondenti del piano non "
-                     "possono essere generate.")
+                     tr(". Finché restano vuoti, le sezioni corrispondenti del piano non possono essere generate."))
 
     if dom and prod and prod < dom:
-        mosse.append("**Aprire il confronto con i Comuni limitrofi**: il fabbisogno "
-                     "che il territorio non copre da solo diventa finanziabile solo "
-                     "su scala sovracomunale.")
+        mosse.append(tr("**Aprire il confronto con i Comuni limitrofi**: il fabbisogno che il territorio non copre da solo diventa finanziabile solo su scala sovracomunale."))
     elif dom and not prod:
-        mosse.append("**Dimensionare la produzione con il tool 2.6**, per sapere se "
-                     "quella domanda può essere servita localmente o va importata.")
+        mosse.append(tr("**Dimensionare la produzione con il tool 2.6**, per sapere se quella domanda può essere servita localmente o va importata."))
 
     # Solo se non e' gia' nota: chiederla a chi l'ha gia' dichiarata fa sembrare
     # che il piano non abbia letto i dati che gli sono stati dati.
     if numero(riga.get("T25_CAPACITA_RESIDUA_MW")) is None:
-        mosse.append("**Richiedere al distributore la capacità residua** del nodo di "
-                     "connessione. È il vincolo che più spesso determina i tempi di un "
-                     "progetto, costa una lettera e va verificato prima di ogni impegno.")
+        mosse.append(tr("**Richiedere al distributore la capacità residua** del nodo di connessione. È il vincolo che più spesso determina i tempi di un progetto; la richiesta non comporta oneri e va formalizzata prima di qualunque impegno di spesa."))
 
-    mosse.append("**Finanziare la diagnosi energetica** con il Conto Termico: alla "
-                 "pubblica amministrazione è riconosciuto il 100% della spesa entro i "
-                 "massimali di legge, con un anticipo del 50% alla richiesta. Il saldo "
-                 "però arriva solo dopo aver realizzato almeno uno degli interventi che "
-                 "la diagnosi individua: va messo in conto prima di avviarla. Resta il "
-                 "modo più economico per procurarsi i dati che oggi mancano.")
+    mosse.append(tr("**Finanziare la diagnosi energetica** con il Conto Termico: alla pubblica amministrazione è riconosciuto il 100% della spesa entro i massimali di legge, con un anticipo del 50% alla richiesta. Il saldo però arriva solo dopo aver realizzato almeno uno degli interventi che la diagnosi individua: va messo in conto prima di avviarla. Resta il modo più economico per procurarsi i dati che oggi mancano."))
     return mosse[:3]
 
 
@@ -4297,12 +3229,10 @@ def sintesi_esecutiva(riga, livello, profilo, punteggi) -> str:
 
     out = ["# In sintesi", ""]
     if comune:
-        out.append(f"**Comune di {comune}** · livello di maturità {livello}"
+        out.append(tr("**Comune di {a0}** · livello di maturità {a1}").format(a0=comune, a1=livello)
                    + (f" · profilo strategico {profilo}" if profilo else ""))
         out.append("")
-    out.append("> Questa sezione è scritta per chi deve decidere senza leggere il "
-               "resto. Tutto ciò che segue nel documento argomenta i punti qui sotto, "
-               "con i dati, i calcoli e i riferimenti normativi.")
+    out.append(tr("> La sezione è destinata ai soggetti decisori e riporta in forma sintetica gli esiti dell'analisi. I capitoli successivi ne espongono i dati, i calcoli e i riferimenti normativi."))
     out.append("")
     out.append(_verdetto_sintesi(riga, livello, profilo, dom, prod))
     out.append("")
@@ -4331,111 +3261,836 @@ def sintesi_esecutiva(riga, livello, profilo, punteggi) -> str:
         totale = sum(i for _, i, _, _ in componenti)
         quota = sum(i for _, i, s, _ in componenti if s == "Comune")
         righe.append(f"| Investimento complessivo | Euro {formatta_numero(totale)} |")
-        righe.append(f"| **Di cui a carico del bilancio comunale** | "
-                     f"**Euro {formatta_numero(quota)}** |")
+        righe.append(tr("| **Di cui a carico del bilancio comunale** | **Euro {a0}** |").format(a0=formatta_numero(quota)))
 
     if righe:
         out += ["## I numeri", "", "| | |", "| --- | --- |"] + righe + [""]
 
     # --------------------------------------------- che cosa comporta per il Comune
-    out += ["## Che cosa comporta per il Comune", ""]
+    out += [tr("## Che cosa comporta per il Comune"), ""]
     if componenti:
         quota = sum(i for _, i, s, _ in componenti if s == "Comune")
         totale = sum(i for _, i, _, _ in componenti)
         if quota == 0:
-            out.append("Nessuna delle voci di investimento grava sul bilancio "
-                       "comunale. Ciò che il Comune mette non sono soldi, ma tre cose "
-                       "che un investitore privato non può procurarsi da sé: le **aree** "
-                       "su cui costruire, gli **atti** che autorizzano l'impianto, e i "
-                       "**tempi** certi con cui quegli atti vengono rilasciati. A queste "
-                       "si aggiunge la capacità di mettere attorno a un tavolo più "
-                       "utilizzatori, che è ciò che rende il progetto finanziabile. È "
-                       "per questo che il Comune è indispensabile anche senza mettere "
-                       "risorse.")
+            out.append(tr("Nessuna delle voci di investimento grava sul bilancio comunale. Ciò che il Comune mette non sono soldi, ma tre cose che un investitore privato non può procurarsi da sé: le **aree** su cui costruire, gli **atti** che autorizzano l'impianto, e i **tempi** certi con cui quegli atti vengono rilasciati. A queste si aggiunge la capacità di aggregare più utilizzatori, condizione che rende il progetto finanziabile. Il ruolo dell'Amministrazione resta pertanto determinante anche in assenza di un impegno finanziario diretto."))
         else:
-            out.append(f"Degli Euro {formatta_numero(totale)} complessivi, la quota "
-                       f"riconducibile al bilancio comunale è di **Euro "
-                       f"{formatta_numero(quota)}**, pari "
-                       f"{percentuale_a(quota / totale * 100)}. È il numero da portare "
-                       "in Consiglio: il resto misura la dimensione del progetto, non "
-                       "l'impegno dell'ente. Oltre a questa cifra, ciò che il Comune "
-                       "mette non sono soldi ma tre cose che un investitore privato non "
-                       "può procurarsi da sé: le **aree** su cui costruire, gli **atti** "
-                       "che autorizzano, e i **tempi** certi con cui vengono rilasciati.")
+            out.append(tr("Degli Euro {a0} complessivi, la quota riconducibile al bilancio comunale è di **Euro {a1}**, pari {a2}. È l'importo da sottoporre al Consiglio comunale: la parte restante misura la dimensione complessiva del progetto e non l'impegno finanziario dell'ente. Oltre alla componente economica, il contributo dell'Amministrazione consiste in tre elementi non reperibili da un investitore privato: la disponibilità delle **aree**, gli **atti** autorizzativi e la **certezza dei tempi** di rilascio.").format(a0=formatta_numero(totale), a1=formatta_numero(quota), a2=percentuale_a(quota / totale * 100)))
     else:
-        out.append("A questo stadio non esiste alcun impegno di spesa per il Comune: "
-                   "ciò che serve è tempo di personale per completare la raccolta dei "
-                   "dati. La diagnosi energetica che la sostiene è coperta dal Conto "
-                   "Termico al 100% entro i massimali, con un anticipo della metà alla "
-                   "richiesta e il saldo subordinato alla realizzazione di almeno un "
-                   "intervento fra quelli che la diagnosi individua.")
+        out.append(tr("A questo stadio non esiste alcun impegno di spesa per il Comune: ciò che serve è tempo di personale per completare la raccolta dei dati. La diagnosi energetica che la sostiene è coperta dal Conto Termico al 100% entro i massimali, con un anticipo della metà alla richiesta e il saldo subordinato alla realizzazione di almeno un intervento fra quelli che la diagnosi individua."))
     out.append("")
 
     # ---------------------------------------------------------- le prime mosse
     mosse = _mosse_sintesi(riga, livello, profilo, dom, prod)
     if mosse:
-        out += ["## Le prime tre mosse", ""]
+        out += ["## Le prime tre azioni", ""]
         out += [f"{i}. {m}" for i, m in enumerate(mosse, 1)]
         out.append("")
 
     # -------------------------------------------------------- che cosa non sappiamo
     mancanti = questionari_mancanti(riga)
     if mancanti:
-        out += ["## Che cosa questo piano non sa ancora", "",
-                "Le analisi che seguono si fermano dove si fermano i dati. Non risultano "
-                "compilati:", ""]
+        out += [tr("## Che cosa questo piano non sa ancora"), "",
+                tr("Le analisi che seguono si fermano dove si fermano i dati. Non risultano compilati:"), ""]
         out += [f"- **Questionario {c}** — {n}" for c, n in mancanti]
-        out += ["", "Non è una lacuna del metodo: è l'elenco delle verifiche che "
-                    "trasformerebbero questo inquadramento in un documento su cui si "
-                    "può deliberare.", ""]
+        out += ["", tr("Non è una lacuna del metodo: è l'elenco delle verifiche che trasformerebbero questo inquadramento in un documento su cui si può deliberare."), ""]
 
-    out.append("> Il resto del documento è organizzato in tre passi: il Passo 1 "
-               "inquadra la capacità amministrativa e il profilo del territorio, il "
-               "Passo 2 riporta i risultati tecnici percorso per percorso, il Passo 3 "
-               "contiene il piano d'azione, il cronoprogramma e il quadro finanziario. "
-               "Il quadro normativo di riferimento è in allegato, in chiusura.")
+    out.append(tr("> I capitoli successivi espongono, nell'ordine: lo stato dell'arte energetico del territorio, gli obiettivi al 2035, i risultati tecnici per ciascun percorso, il piano operativo con cronoprogramma e quadro finanziario, le modalità di coinvolgimento del tessuto produttivo e il sistema di monitoraggio. La scheda tecnica dei dati rilevati e l'esito della valutazione di maturità sono riportati in allegato."))
+    out.append("")
+    out.append(RIMANDO_GENERALE)
     return "\n".join(out)
 
 
-def costruisci_contenuti(riga, livello, profilo, punteggi) -> dict:
+# =============================================================================
+# LO STATO DELL'ARTE ENERGETICO
+# =============================================================================
+
+# Il segnaposto che il renderer sostituisce con il diagramma di Sankey. Il
+# contenuto resta testo fino all'ultimo momento, e l'immagine la mette chi
+# disegna: contenuti.py non sa niente di PDF.
+SEGNAPOSTO_SANKEY = "<<<SANKEY>>>"
+
+ETICHETTE_SETTORE_SANKEY = {
+    "edifici": "edifici comunali", "ip": "illuminazione pubblica",
+    "residenziale": "residenziale", "terziario": "terziario",
+    "industria": "industria", "agricoltura": "agricoltura",
+    "trasporto": "trasporto privato e commerciale",
+    "parco_auto": "parco auto comunale", "trasporto_pubblico": "trasporto pubblico",
+}
+
+
+def _lettura_bilancio(misure) -> list:
+    """Le tre cose che il diagramma dice e che conviene dire anche a parole."""
+    finale = misure.get("consumo_finale") or 0
+    elettrico = misure.get("elettrico") or 0
+    autoprodotto = misure.get("autoprodotto") or 0
+    primaria = misure.get("primaria") or 0
+    unita = misure.get("unita", "MWh")
+    per_settore = misure.get("per_settore") or {}
+    out = []
+
+    if finale and elettrico:
+        quota = elettrico / finale * 100
+        out.append(tr("**L'elettricità è {a0} dei consumi finali.** Tutto il resto sono molecole: gas e gasolio per il riscaldamento, benzina e gasolio nei trasporti, legna nel residenziale. È la proporzione da cui parte qualunque ragionamento sulla decarbonizzazione, perché dice quanto lavoro resta da fare fuori dalla presa di corrente.").format(a0=percentuale_a(quota)))
+
+    if per_settore:
+        primo, valore = max(per_settore.items(), key=lambda v: v[1])
+        nome = ETICHETTE_SETTORE_SANKEY.get(primo, primo)
+        quota = valore / finale * 100 if finale else 0
+        out.append(tr("**Il settore più pesante è il {a0}**, con {a1} {a2} all'anno, {a3} del totale. È lì che un intervento sposta qualcosa; altrove si ottengono risultati che non si vedono nel bilancio.").format(a0=nome, a1=circa(valore), a2=unita, a3=percentuale_di(quota)))
+
+    if primaria and elettrico:
+        out.append(tr("**Per {a0} {a1} elettrici consumati ne servono {a2} di energia primaria.** Il divario è la conversione in centrale e il trasporto: ogni kilowattora elettrico ne è già costato più di due a monte. È la ragione per cui l'efficienza vale più della sostituzione di una fonte con un'altra.").format(a0=circa(elettrico), a1=unita, a2=circa(primaria)))
+
+    if autoprodotto and elettrico:
+        quota = autoprodotto / elettrico * 100
+        out.append(tr("**L'autoproduzione locale copre {a0} dei consumi elettrici.** È il punto di partenza per capire quanta rinnovabile nuova serve: per l'idrogeno, in più, la RED III riconosce solo gli impianti nuovi, quindi questa quota non entra nel conto.").format(a0=percentuale_a(quota)))
+    return out
+
+
+# I Comuni pilota del progetto, gli unici per cui il bilancio energetico e'
+# stato ricostruito: sono quelli dei fascicoli di progetto e del cluster SECAB,
+# piu' i pilota sloveni. Il confronto e' sul nome normalizzato o
+# sull'identificativo, perche' nel foglio compaiono entrambi.
+#
+# ELENCO DA CONFERMARE: il lato italiano viene dai fascicoli, quello sloveno
+# dai Comuni partner. Un Comune che non e' qui dentro non riceve il capitolo
+# sullo stato dell'arte, a meno che non carichi il proprio bilancio.
+COMUNI_PILOTA = {
+    "san vito al tagliamento", "valvasone arzene", "valvasone", "sacile",
+    "gemona del friuli", "savogna d isonzo", "savogna",
+    "paluzza", "cercivento", "sutrio", "ravascletto", "treppo ligosullo",
+    "ajdovscina", "crnice",
+}
+
+
+# Le stesse chiavi anche senza spazi: negli identificativi di progetto il nome
+# arriva tutto attaccato ("GemonadelFriuli").
+_CHIAVI_PILOTA = COMUNI_PILOTA | {k.replace(" ", "") for k in COMUNI_PILOTA}
+
+
+def e_pilota(riga) -> bool:
+    """Vero se il Comune e' fra i pilota del progetto."""
+    for campo in (COL_NOME, COL_ID):
+        valore = riga.get(campo)
+        if is_vuoto(valore):
+            continue
+        chiave = _chiave_comune(valore)
+        if chiave in _CHIAVI_PILOTA or chiave.replace(" ", "") in _CHIAVI_PILOTA:
+            return True
+    return False
+
+
+def _chiave_comune(valore) -> str:
+    """Il nome ridotto a lettere minuscole senza accenti, per il confronto."""
+    testo = unicodedata.normalize("NFD", str(valore))
+    testo = "".join(c for c in testo if unicodedata.category(c) != "Mn")
+    return re.sub(r"[^a-z0-9]+", " ", testo.lower()).strip()
+
+
+def sezione_stato_energetico(riga, bilancio=None) -> str:
+    """Capitolo: il Comune oggi, in termini energetici.
+
+    Con il bilancio caricato il capitolo si apre con il diagramma di Sankey e
+    la sua lettura. Senza, resta quello che i questionari sanno gia': consumi
+    termici pubblici, rinnovabili in esercizio, superfici. Non e' un
+    ripiego muto, e in fondo dice come si ottiene la parte mancante.
+    """
+    comune = str(riga.get(COL_NOME, "")).strip()
+    out = ["# Il Comune oggi", "",
+           tr("Prima di chiedersi dove il Comune di {a0} possa andare conviene sapere da dove parte. Questo capitolo mette in fila ciò che il territorio consuma, con quali vettori e in quali settori.").format(a0=comune), ""]
+
+    misure = (bilancio or {}).get("misure")
+    if misure:
+        unita = misure.get("unita", "MWh")
+        out += ["## Il bilancio energetico", "", SEGNAPOSTO_SANKEY, "",
+                "| Il bilancio in quattro numeri | |", "| --- | --- |",
+                f"| Consumo finale totale | {circa(misure['consumo_finale'])} "
+                f"{unita}/anno |",
+                f"| di cui elettrico | {circa(misure['elettrico'])} {unita}/anno |",
+                f"| Autoproduzione locale | {circa(misure['autoprodotto'])} "
+                f"{unita}/anno |",
+                tr("| Energia primaria per la quota prelevata dalla rete | {a0} {a1}/anno |").format(a0=circa(misure['primaria']), a1=unita), "",
+                tr("> Il diagramma è costruito con il mix elettrico nazionale {a0} e un fattore di energia primaria pari a {a1}. I consumi sono quelli dichiarati dal Comune.").format(a0='italiano' if misure.get('paese') == 'IT' else 'sloveno', a1=decimale(misure.get('pef', 0), 2)), ""]
+        letture = _lettura_bilancio(misure)
+        if letture:
+            out += ["### Che cosa dice", ""]
+            for riga_testo in letture:
+                out += [riga_testo, ""]
+    else:
+        out += [tr("## Il bilancio energetico non è stato caricato"), "",
+                tr("Il quadro completo dei consumi comunali — vettore per vettore e settore per settore — non fa parte dei questionari del Toolkit, perché è un dato che il Comune ha già: sta nel PAESC, nel piano energetico o nella contabilità delle utenze. Caricandolo nel generatore di Action Plan, questo capitolo si apre con il diagramma di flusso dell'energia del territorio e con il confronto fra i consumi e la capacità di produzione rilevata."), "",
+                "Nel frattempo valgono i dati raccolti qui sotto.", ""]
+
+    # ----------------------------------------------- quello che i questionari sanno
+    voci = []
+    termico = numero(riga.get("T24_FABBISOGNO_TERMICO_KWH_ANNO"))
+    if termico:
+        voci.append(("Fabbisogno termico degli edifici pubblici",
+                     f"{circa(termico / 1000)} MWh/anno"))
+    fer = numero(riga.get("T25_FER_INSTALLATA_MW"))
+    if fer:
+        voci.append(("Rinnovabili già in esercizio sul territorio", f"{decimale(fer)} MW"))
+    cap = numero(riga.get("T25_CAPACITA_RESIDUA_MW"))
+    if cap:
+        voci.append((tr("Capacità residua del nodo di rete"), f"{decimale(cap)} MW"))
+    sup = sum(numero(riga.get(c)) or 0 for c in
+              ("T25_SUP_BROWNFIELD_MQ", "T25_SUP_INCOLTE_MQ", "T25_SUP_SAU_MQ",
+               "T25_SUP_SERVITU_MQ"))
+    if sup:
+        voci.append(("Superfici a terra disponibili per nuovi impianti", _ettari(sup / 10000)))
+    tetti = (numero(riga.get("T25_SUP_TETTI_CIV_MQ")) or 0) + \
+            (numero(riga.get("T25_SUP_TETTI_IND_MQ")) or 0)
+    if tetti:
+        voci.append(("Coperture disponibili", f"{circa(tetti)} m²"))
+
+    if voci:
+        out += [tr("## Le grandezze rilevate dal Toolkit"), "", "| | |", "| --- | --- |"]
+        out += [f"| {nome} | {valore} |" for nome, valore in voci]
+        out.append("")
+
+    return "\n".join(out)
+
+
+# =============================================================================
+# TAPPE, OSTACOLI E MONITORAGGIO
+# =============================================================================
+
+# Le cinque tappe go/no-go dell'Allegato 1 del documento di progetto D.1.2.1.
+# Riportate nella stessa formulazione e nello stesso ordine: un Comune che
+# legge questo piano e poi il documento di progetto deve ritrovare le medesime
+# voci. L'ordine e' vincolante, poiche' ciascuna tappa presuppone la chiusura
+# della precedente.
+TAPPE = [
+    ("M1", "Localizzazione e condizioni di rete confermate",
+     tr("Area individuata e preventivo di connessione acquisito dal distributore.")),
+    ("M2", tr("Fabbisogno confermato, con la relativa dinamica di crescita"),
+     tr("Consumo minimo, medio e massimo in kg/giorno, profilo orario e crescita attesa su un orizzonte di tre-cinque anni.")),
+    ("M3", "Fattibilità autorizzativa verificata",
+     tr("Zonizzazione ATEX, sicurezza antincendio e apparecchiature a pressione, con il coinvolgimento del Comando dei Vigili del fuoco e del gestore di rete già in fase di concezione.")),
+    ("M4", "Quadro finanziario definito",
+     tr("Contributi, ricorso al debito e quota propria in un unico piano finanziario, esteso ai primi due-tre anni di esercizio.")),
+    ("M5", "Esercizio di prova, formazione e monitoraggio degli indicatori",
+     "Chilogrammi erogati al giorno, costo per chilogrammo e disponibilità "
+     "dell'impianto."),
+]
+
+
+def sezione_tappe() -> str:
+    """Le cinque tappe go/no-go, nella formulazione del documento di progetto."""
+    out = ["", "### Le tappe di verifica", "",
+           tr("Il documento di progetto D.1.2.1 individua cinque punti di verifica sequenziali. Ciascuno condiziona il successivo: il finanziamento di una fase presuppone la chiusura della precedente."), "",
+           "| | Tappa | Condizione di chiusura |", "| --- | --- | --- |"]
+    for codice, titolo, significato in TAPPE:
+        out.append(f"| {codice} | {titolo} | {significato} |")
+    out += ["",
+            tr("Le prime quattro tappe ricadono entro la verifica intermedia definita nel capitolo sulla visione, sede in cui se ne accerta la chiusura."),
+            ""]
+    return "\n".join(out)
+
+
+# Gli ostacoli ricorrenti, nell'ordine in cui si presentano lungo la filiera.
+# Derivano dal confronto con i Comuni pilota e dall'analisi per anelli della
+# catena contenuta nel documento di progetto.
+OSTACOLI = [
+    ("Produzione",
+     tr("L'impianto rinnovabile dedicato non è ancora realizzato e, in assenza di addizionalità, l'idrogeno non è qualificabile come RFNBO"),
+     tr("Avviare il procedimento per il nuovo impianto prima di quello relativo all'elettrolizzatore")),
+    ("Rete elettrica",
+     tr("La capacità residua del nodo non è sufficiente alla potenza richiesta"),
+     tr("Richiedere il preventivo di connessione in via preliminare: non comporta oneri e vincola il dimensionamento dell'intero progetto")),
+    ("Domanda",
+     tr("L'utilizzatore manifesta interesse ma non assume impegni contrattuali, poiché l'onere ricade sulla conversione dei propri impianti"),
+     tr("Far coincidere la disponibilità di idrogeno con la finestra di sostituzione dei macchinari dell'utilizzatore")),
+    ("Trasporto e stoccaggio",
+     "Compressione, trasporto e stoccaggio comportano un costo energetico "
+     "frequentemente sottostimato",
+     "Mantenere produzione e consumo sul medesimo sito finché i volumi restano "
+     "contenuti"),
+    ("Autorizzazioni",
+     tr("Zonizzazione ATEX, prevenzione incendi e apparecchiature a pressione richiedono competenze di norma non presenti in un ufficio tecnico comunale"),
+     tr("Coinvolgere Vigili del fuoco e gestore di rete in fase di concezione e non a progetto depositato")),
+    ("Risorse di personale",
+     tr("Le giornate-uomo necessarie non sono disponibili"),
+     "Assistenza tecnica regionale, diagnosi finanziate, aggregazione con i "
+     "Comuni contermini"),
+]
+
+
+def sezione_ostacoli() -> str:
+    """I punti critici ricorrenti e le relative misure di superamento."""
+    out = ["", "### Criticità ricorrenti lungo la filiera", "",
+           tr("Sei criticità ricorrono con regolarità nei progetti a idrogeno. Nessuna di esse è insuperabile, ma ciascuna va affrontata nella fase appropriata: l'intervento tardivo ne aumenta sensibilmente il costo."), "",
+           tr("| Anello della filiera | Criticità | Misura di superamento |"),
+           "| --- | --- | --- |"]
+    for anello, ostacolo, rimedio in OSTACOLI:
+        out.append(f"| {anello} | {ostacolo} | {rimedio} |")
+    out.append("")
+    return "\n".join(out)
+
+
+def sezione_monitoraggio(riga) -> str:
+    """Capitolo: oggetto, fonte, frequenza e responsabilita' della misurazione.
+
+    La tabella riporta fonte e frequenza perche' l'indicatore sia verificabile:
+    un indicatore privo di fonte individuata non viene rilevato.
+    """
+    prod = numero(riga.get("T26_PRODUZIONE_H2_TON_ANNO"))
+    hrs = numero(riga.get("T28_CAPACITA_KG_GIORNO"))
+
+    # (indicatore, unita', fonte, frequenza, chi)
+    voci = [
+        ("Fabbisogno termico degli edifici pubblici", "MWh/anno",
+         "Bollette e contabilizzazione", "Annuale", "Ufficio tecnico"),
+        ("Potenza rinnovabile in esercizio sul territorio", "MW",
+         "Atlaimpianti GSE e pratiche comunali", "Annuale", "Ufficio tecnico"),
+        (tr("Capacità residua del nodo di rete"), "MW",
+         "Distributore, su richiesta dell'ente", "Biennale", "Ufficio tecnico"),
+        ("Azioni del piano chiuse", "numero su totale",
+         tr("Questo piano, elenco delle azioni"), "Semestrale", "Segreteria"),
+        ("Questionari del Toolkit aggiornati", "numero",
+         "Toolkit H2READY", "Annuale", "Ufficio tecnico"),
+    ]
+    if prod:
+        voci.append(("Idrogeno prodotto", "kg/giorno",
+                     "Contatore dell'impianto", "Mensile", "Gestore dell'impianto"))
+        voci.append(("Costo dell'idrogeno prodotto", "Euro/kg",
+                     "Contabilità dell'impianto", "Annuale", "Gestore dell'impianto"))
+    if hrs:
+        voci.append((tr("Disponibilità della stazione di rifornimento"), "% di ore",
+                     "Registro del gestore", "Mensile", "Gestore della stazione"))
+
+    out = ["# Monitoraggio e revisione", "",
+           tr("Il piano è concepito per essere aggiornato periodicamente. Gli indicatori riportati di seguito corrispondono a quelli del capitolo sulla visione, integrati da quelli che si rendono disponibili soltanto a progetto avviato. Per ciascuno sono indicate la fonte del dato e la frequenza di rilevazione."), "",
+           "| Indicatore | Unità | Fonte | Frequenza | Soggetto responsabile |",
+           "| --- | --- | --- | --- | --- |"]
+    for indicatore, unita, fonte, frequenza, chi in voci:
+        out.append(f"| {indicatore} | {unita} | {fonte} | {frequenza} | {chi} |")
+    out.append("")
+
+    out += [tr("## Casi di revisione del piano"), "",
+            tr("La revisione del documento è prevista in tre circostanze. Al di fuori di esse non è opportuno riaprire un atto di indirizzo."), "",
+            tr("1. **In occasione della verifica intermedia del {a0}**, con l'esito dell'accertamento delle quattro condizioni.").format(a0=ANNO_DECISIONE),
+            tr("2. **Al mutare di un dato strutturale**: la capacità residua di rete, la disponibilità di un'area, l'insediamento o la cessazione di un utilizzatore industriale."),
+            tr("3. **All'apertura di un canale di finanziamento** che richieda un piano aggiornato quale requisito di accesso."), "",
+            "Negli altri casi l'aggiornamento si limita alla tabella degli "
+            "indicatori.", ""]
+    return "\n".join(out)
+
+
+# =============================================================================
+# LA VISIONE AL 2035
+# =============================================================================
+
+# Le cinque direzioni del piano, nell'ordine della gerarchia di
+# decarbonizzazione: riduzione dei consumi, produzione rinnovabile locale,
+# impiego dell'idrogeno nei soli usi non elettrificabili, infrastrutturazione
+# delle direttrici di transito, capacita' amministrativa.
+#
+# Gli obiettivi sono i medesimi per ogni Comune; cambia il valore di partenza,
+# che viene dai questionari. I traguardi al 2030 e al 2035 restano "da
+# confermare" perche' competono alla deliberazione dell'organo politico.
+OBIETTIVI = [
+    ("SG1", "Riduzione dei consumi ed elettrificazione diretta",
+     tr("Costituisce il primo livello della gerarchia di decarbonizzazione, in quanto l'energia non consumata non richiede né produzione né trasporto. Per un'Amministrazione comunale si traduce negli interventi sull'involucro degli edifici pubblici, sull'illuminazione e nell'installazione di pompe di calore dove il profilo termico lo consente.")),
+    ("SG2", "Produzione rinnovabile sul territorio comunale",
+     tr("Rappresenta la precondizione di qualunque percorso di decarbonizzazione e, per l'idrogeno rinnovabile, un requisito normativo: la direttiva RED III riconosce la qualifica RFNBO ai soli impianti di nuova realizzazione.")),
+    ("SG3", "Impiego dell'idrogeno negli usi non elettrificabili",
+     tr("Riguarda la quota residua e tecnicamente più complessa della domanda energetica: i processi industriali ad alta temperatura e i mezzi pesanti non serviti dalla trazione elettrica a batteria.")),
+    ("SG4", tr("Infrastrutturazione delle direttrici di transito"),
+     tr("Interessa i Comuni collocati su assi di traffico rilevanti. La stazione di rifornimento non risponde a un fabbisogno interno, ma alla domanda generata dai flussi che attraversano il territorio.")),
+    ("SG5", "Capacità amministrativa e tecnica dell'ente",
+     tr("Condizione trasversale agli obiettivi precedenti, che presuppongono personale formato, atti istruttori predisposti e previsioni coerenti negli strumenti di pianificazione.")),
+]
+
+
+def _indicatori_visione(riga):
+    """Il valore di partenza di ciascun obiettivo, letto dai questionari.
+
+    Dove il dato non c'e' l'indicatore resta, e la casella dice che non e'
+    stato rilevato: un obiettivo senza baseline e' comunque un obiettivo, ma
+    senza baseline non e' misurabile, e il piano deve dirlo.
+    """
+    termico = numero(riga.get("T24_FABBISOGNO_TERMICO_KWH_ANNO"))
+    fer = numero(riga.get("T25_FER_INSTALLATA_MW"))
+    ind = numero(riga.get("T21_FABBISOGNO_H2_TON_ANNO"))
+    flotta, _, _ = flotta_da_contare(riga)
+    domanda = sum(v for v in (ind, flotta) if v) or None
+    tgm = numero(riga.get("T27_TGM_CAMION"))
+    mancanti = questionari_mancanti(riga)
+
+    return [
+        ("SG1", "Fabbisogno termico degli edifici pubblici",
+         f"{circa(termico / 1000)} MWh/anno" if termico else ""),
+        ("SG2", "Potenza rinnovabile in esercizio sul territorio",
+         f"{decimale(fer)} MW" if fer else ""),
+        ("SG3", "Domanda di idrogeno servita da produzione locale",
+         "0 t/anno" + (f", su {circa(domanda)} t/anno potenziali" if domanda else "")),
+        ("SG4", tr("Stazioni di rifornimento a idrogeno sul territorio"),
+         "nessuna" + (f", a fronte di {formatta_numero(round(tgm))} mezzi pesanti "
+                      "al giorno" if tgm else "")),
+        ("SG5", "Questionari del Toolkit compilati",
+         f"{len(TESTIMONE_QUESTIONARIO) - len(mancanti)} su "
+         f"{len(TESTIMONE_QUESTIONARIO)}"),
+    ]
+
+
+def sezione_visione(riga, livello, profilo) -> str:
+    """Capitolo 4: dove il Comune vuole essere nel 2035.
+
+    Il capitolo non inventa traguardi. Mette in fila gli obiettivi, ci attacca
+    un indicatore misurabile e il valore di oggi, e lascia vuote le colonne del
+    2030 e del 2035 perche' siano riempite in sede politica. E' il contrario di
+    come nascono di solito questi documenti, e serve a evitare che il piano
+    diventi la lista dei desideri di chi lo ha scritto.
+    """
+    comune = str(riga.get(COL_NOME, "")).strip()
+    out = ["# La visione al 2035", "",
+           tr("Il capitolo definisce gli obiettivi strategici che il Comune di {a0} assume all'orizzonte 2035 e gli indicatori con cui il loro conseguimento viene misurato.").format(a0=comune), "",
+           tr("> I traguardi al 2030 e al 2035 sono riportati come **da confermare**. I valori di partenza sono rilevati dal Toolkit; la definizione dei traguardi compete alla deliberazione dell'organo politico."), ""]
+
+    out += ["## Gli obiettivi strategici", ""]
+    for codice, titolo, spiegazione in OBIETTIVI:
+        out += [f"**{codice} — {titolo}.** {spiegazione}", ""]
+
+    out += [tr("## Gli indicatori e i valori di partenza"), "",
+            "| | Indicatore | Oggi | 2030 | 2035 |",
+            "| --- | --- | --- | --- | --- |"]
+    for codice, indicatore, valore in _indicatori_visione(riga):
+        out.append(f"| {codice} | {indicatore} | {valore or 'non rilevato'} "
+                   f"| da confermare | da confermare |")
+    out.append("")
+
+    out += _punto_di_decisione(riga, profilo)
+    return "\n".join(out)
+
+
+# L'anno della verifica intermedia. Non e' una data simbolica: e' l'ultimo
+# esercizio utile perche' un impianto deliberato entri in esercizio entro il
+# 2030, considerati i tempi autorizzativi e realizzativi di un elettrolizzatore
+# e della capacita' rinnovabile che lo alimenta.
+ANNO_DECISIONE = 2028
+
+
+def _punto_di_decisione(riga, profilo) -> list:
+    """La verifica intermedia, con le condizioni fissate in anticipo.
+
+    Il titolo precedente, "punto di decisione", non diceva da se' che cosa
+    fosse. Le condizioni sono quattro e vanno verificate congiuntamente:
+    nessuna di esse, isolatamente, rende realizzabile il progetto.
+    """
+    prod = numero(riga.get("T26_PRODUZIONE_H2_TON_ANNO"))
+    cap = numero(riga.get("T25_CAPACITA_RESIDUA_MW"))
+    lcoh = numero(riga.get("T26_LCOH_EURO_KG"))
+
+    out = [f"## Verifica intermedia di fattibilità ({ANNO_DECISIONE})", "",
+           tr("Il piano prevede una verifica intermedia da svolgersi entro il {a0}, al termine della quale l'Amministrazione determina se proseguire nel percorso sull'idrogeno o destinare le risorse all'elettrificazione diretta. L'anno non è scelto in via convenzionale: è l'ultimo esercizio utile perché un impianto deliberato possa entrare in esercizio entro il 2030. Le condizioni oggetto di verifica sono quattro e vengono fissate in questa sede, prima dell'avvio delle attività.").format(a0=ANNO_DECISIONE), "",
+           tr("| Condizione | Modalità di verifica | Stato alla data del piano |"),
+           "| --- | --- | --- |"]
+
+    impegno = ("Nessun contratto in essere" if not vero(riga.get("T12_FLAG_JOINT_PROCUREMENT"))
+               else "Disponibilità dichiarata ad appalti congiunti")
+    out.append(tr("| Esiste almeno un utilizzatore impegnato per dieci anni | Lettera di intenti o contratto di off-take firmato | {a0} |").format(a0=impegno))
+
+    stato_rete = f"{decimale(cap)} MW dichiarati" if cap else "Capacità residua non verificata"
+    out.append(tr("| La rete elettrica accetta la potenza rinnovabile necessaria | Preventivo di connessione richiesto al distributore | {a0} |").format(a0=stato_rete))
+
+    if lcoh:
+        stato_costo = f"Costo stimato {circa(lcoh)} Euro/kg"
+    elif prod:
+        stato_costo = "Simulazione effettuata, costo non disponibile"
+    else:
+        stato_costo = "Simulazione non effettuata"
+    out.append(tr("| Il costo dell'idrogeno è sostenibile o coperto da un sostegno | Confronto con il prezzo che l'utilizzatore accetta di pagare | {a0} |").format(a0=stato_costo))
+
+    out.append(tr("| Esiste un canale di finanziamento aperto | Bando regionale, nazionale o europeo con scadenza compatibile | Da verificare all'apertura dei bandi |"))
+    out.append("")
+
+    out += [tr("Le quattro condizioni devono risultare soddisfatte congiuntamente. Qualora al {a0} anche una sola di esse non sia verificata, l'indicazione del piano è di **sospendere il percorso sull'idrogeno e riallocare le risorse**. Le superfici censite, la capacità di rete verificata e i consumi rilevati conservano piena validità per l'installazione di impianti fotovoltaici, per la costituzione di una comunità energetica rinnovabile o per l'efficientamento del patrimonio edilizio pubblico.").format(a0=ANNO_DECISIONE), ""]
+    return out
+
+
+# =============================================================================
+# LA SCHEDA TECNICA DI APERTURA
+# =============================================================================
+
+# Le voci della scheda, raggruppate per strumento. Ogni voce e'
+# (colonna, etichetta, formato, unita'): la colonna puo' essere una tupla di
+# alternative, perche' alcune grandezze hanno cambiato nome di colonna strada
+# facendo e il foglio di un Comune vecchio porta ancora quello di prima.
+#
+# La scheda non e' la sintesi esecutiva: quella sceglie sette numeri per chi
+# decide, questa li riporta tutti per chi verifica. Sono due letture diverse
+# dello stesso documento e servono entrambe.
+SCHEDA_TECNICA = [
+    ("Inquadramento amministrativo", "1.1 e 1.2", [
+        ("T12_FLAG_NAHV", "Adesione alla North Adriatic Hydrogen Valley", "flag", ""),
+        ("T12_FLAG_JOINT_PROCUREMENT", "Disponibilità ad appalti congiunti", "flag", ""),
+        ("T12_FLAG_DEPURATORI", "Depuratori o impianti di trattamento rifiuti", "flag", ""),
+    ]),
+    ("Domanda industriale", "2.1", [
+        ("T21_N_AZIENDE_IDONEE", "Aziende idonee individuate", "intero", ""),
+        ("T21_FABBISOGNO_H2_TON_ANNO", tr("Fabbisogno di idrogeno del comparto"), "circa", "t/anno"),
+    ]),
+    ("Flotte e mobilità", "2.2", [
+        ("T22_N_VEICOLI_ANALIZZATI", "Veicoli analizzati", "intero", ""),
+        ("T22_ESITO_PREVALENTE", "Esito prevalente dell'analisi", "testo", ""),
+        ("T22_FABBISOGNO_H2_TON_ANNO", tr("Fabbisogno di idrogeno della flotta"), "circa", "t/anno"),
+        ("T22_DELTA_TCO_EURO", tr("Differenziale di costo totale di possesso"), "euro", ""),
+    ]),
+    ("Fabbisogno termico degli edifici pubblici", "2.4", [
+        ("T24_FABBISOGNO_TERMICO_KWH_ANNO", "Fabbisogno termico", "migliaia", "MWh/anno"),
+        ("T24_SOLUZIONE_OTTIMALE", "Soluzione ottimale individuata", "testo", ""),
+    ]),
+    ("Aree e rete elettrica", "2.5", [
+        ("_SUP_TERRA", "Superfici a terra disponibili", "ettari", ""),
+        ("_SUP_TETTI", "Coperture disponibili", "circa", "m²"),
+        ("_POD", "Punti di immissione dichiarati", "intero", ""),
+        ("T25_CAPACITA_RESIDUA_MW", "Capacità residua di rete", "decimale", "MW"),
+        ("T25_DISTANZA_CABINA_PRIMARIA_KM", "Distanza dalla cabina primaria", "decimale", "km"),
+        ("T25_FER_INSTALLATA_MW", "Rinnovabili già installate", "decimale", "MW"),
+    ]),
+    ("Produzione di idrogeno", "2.6", [
+        ("T26_TAGLIA_FER_INSTALLATA_MW", "Potenza rinnovabile da installare", "decimale", "MW"),
+        ("T26_TAGLIA_ELETTROLIZZATORE_MW", "Taglia dell'elettrolizzatore", "decimale", "MW"),
+        ("T26_PRODUZIONE_H2_TON_ANNO", "Produzione di idrogeno", "circa", "t/anno"),
+        ("T26_QUOTA_RFNBO_PERC", "Quota conforme RFNBO", "perc", ""),
+        ("T26_LCOH_EURO_KG", "Costo livellato dell'idrogeno", "circa", "Euro/kg"),
+        ("T26_CAPEX_TOTALE_MLN", "Investimento complessivo", "circa", "milioni di euro"),
+        ("T26_CO2_EVITATA_TON_ANNO", "CO2 evitata", "circa", "t/anno"),
+    ]),
+    ("Transito e logistica", "2.7", [
+        ("T27_TGM_CAMION", "Traffico giornaliero medio di mezzi pesanti", "intero", "mezzi/giorno"),
+        ("T27_DISTANZA_SNAM_KM", tr("Distanza dalla rete di trasporto gas"), "decimale", "km"),
+        ("T27_FLAG_AFIR_GAP", tr("Colma un vuoto della rete AFIR"), "flag", ""),
+        ("T27_FLAG_HUB_MERCI", "Hub merci o interporti entro 5 km", "flag", ""),
+    ]),
+    ("Stazione di rifornimento", "2.8", [
+        ("T28_CONFIGURAZIONE", "Configurazione impiantistica", "testo", ""),
+        ("T28_CAPACITA_KG_GIORNO", "Capacità di erogazione", "circa", "kg/giorno"),
+        (("T28_N_EROGATORI", "T28_N_DISPENSER"), "Erogatori previsti", "intero", ""),
+        ("T28_AREA_MINIMA_MQ", "Area minima richiesta", "circa", "m²"),
+        ("T28_CAPEX_COMPLESSIVO_EURO", "Investimento complessivo", "euro", ""),
+        (("T28_PREZZO_BREAKEVEN_EURO_KG", "T28_BREAK_EVEN_EURO_KG"),
+         tr("Prezzo di pareggio alla pompa"), "circa", "Euro/kg"),
+    ]),
+]
+
+# Le grandezze che non stanno in una colonna sola ma si sommano da piu' colonne.
+# Stanno qui e non dentro SCHEDA_TECNICA perche' quella resta una tabella di
+# sole etichette, leggibile senza seguire il codice.
+AGGREGATI_SCHEDA = {
+    "_SUP_TERRA": ("T25_SUP_BROWNFIELD_MQ", "T25_SUP_INCOLTE_MQ",
+                   "T25_SUP_SAU_MQ", "T25_SUP_SERVITU_MQ"),
+    "_SUP_TETTI": ("T25_SUP_TETTI_CIV_MQ", "T25_SUP_TETTI_IND_MQ"),
+    "_POD": ("T25_POD_TERRA", "T25_POD_TETTI_CIV", "T25_POD_TETTI_IND"),
+}
+
+
+def _grezzo_scheda(riga, colonna):
+    """Il valore di una voce, qualunque forma abbia la sua chiave.
+
+    Tre casi: un aggregato da sommare, piu' nomi alternativi della stessa
+    colonna, una colonna sola.
+    """
+    if colonna in AGGREGATI_SCHEDA:
+        parti = [numero(riga.get(c)) for c in AGGREGATI_SCHEDA[colonna]]
+        totale = sum(p for p in parti if p)
+        return totale if totale else None
+    if isinstance(colonna, tuple):
+        for c in colonna:
+            if not is_vuoto(riga.get(c)):
+                return riga.get(c)
+        return None
+    return riga.get(colonna)
+
+
+def _valore_scheda(riga, colonna, formato, unita):
+    """La voce formattata, o una stringa vuota se il dato non c'e'."""
+    grezzo = _grezzo_scheda(riga, colonna)
+    if is_vuoto(grezzo):
+        return ""
+
+    if formato == "flag":
+        return "sì" if vero(grezzo) else "no"
+    if formato == "testo":
+        return str(grezzo).strip()
+
+    n = numero(grezzo)
+    if n is None:
+        return str(grezzo).strip()
+
+    if formato == "intero":
+        testo = formatta_numero(round(n))
+    elif formato == "decimale":
+        testo = decimale(n)
+    elif formato == "perc":
+        # percentuale() restituisce la forma discorsiva ("il 95,2%"), giusta nel
+        # testo e sbagliata in una cella di tabella.
+        testo = f"{decimale(n)}%"
+    elif formato == "euro":
+        return f"Euro {formatta_numero(round(n))}"
+    elif formato == "migliaia":
+        testo = circa(n / 1000)
+    elif formato == "ettari":
+        return _ettari(n / 10000)
+    else:
+        testo = circa(n)
+
+    return f"{testo} {unita}".strip()
+
+
+def scheda_tecnica(riga, livello, profilo, punteggi) -> str:
+    """Tutti i dati raccolti, strumento per strumento, in poche pagine.
+
+    I Comuni hanno chiesto di trovare i numeri senza doverli cercare dentro la
+    prosa. Un blocco senza nessun dato non diventa una tabella di «non
+    rilevato»: diventa una riga sola che dice che la rilevazione non c'e'
+    stata: una tabella di "non rilevato" e' indistinguibile da un errore del
+    documento.
+    """
+    out = [tr("**Comune di {a0}** · livello di maturità {a1}").format(a0=str(riga.get(COL_NOME, '')).strip(), a1=livello)
+           + (f" · profilo strategico {profilo}" if profilo else ""),
+           "",
+           tr("Riepilogo dei valori rilevati dai questionari del Toolkit, ordinati per strumento di raccolta. L'allegato consente il riscontro dei dati richiamati nel corpo del documento."), ""]
+
+    non_rilevati = []
+    for titolo, strumento, voci in SCHEDA_TECNICA:
+        righe = []
+        for colonna, etichetta, formato, unita in voci:
+            valore = _valore_scheda(riga, colonna, formato, unita)
+            if valore:
+                righe.append(f"| {etichetta} | {valore} |")
+        if righe:
+            out += [f"## {titolo}", "",
+                    f"| Questionario {strumento} | |", "| --- | --- |"] + righe + [""]
+        else:
+            non_rilevati.append(f"{titolo} (questionario {strumento})")
+
+    if non_rilevati:
+        out += ["## Rilevazioni non effettuate", "",
+                tr("Per i seguenti ambiti il piano non dispone di dati, con conseguente limitazione delle valutazioni che li riguardano:"), ""]
+        out += [f"- {v}" for v in non_rilevati]
+        out.append("")
+
+    return "\n".join(out)
+
+
+# =============================================================================
+# LA PARTE GENERALE
+# =============================================================================
+
+# Il titolo del documento comune, che compare in copertina e nei rimandi.
+TITOLO_GENERALE = "Parte generale del Toolkit"
+
+# Il rimando che sostituisce, nel piano del Comune, i blocchi spostati.
+RIMANDO_GENERALE = (
+    tr("> Il contesto normativo, il metodo di analisi, le tappe di verifica, le criticità ricorrenti e le schede degli strumenti di finanziamento sono raccolti nella **{a0}**, documento comune a tutti i Comuni del progetto e aggiornato separatamente. Il presente piano riporta i soli contenuti riferiti a questo Comune.").format(a0=TITOLO_GENERALE))
+
+# I capitoli del documento comune. Sono i blocchi che uscivano identici nel
+# piano di ogni Comune: ripeterli in ciascun documento significava, oltre a
+# sessanta pagine di carta, dover rigenerare tutti i piani a ogni modifica
+# normativa. Qui si aggiornano una volta sola.
+STRUTTURA_GENERALE = [
+    ("quadro",     "Il quadro di riferimento",            False),
+    ("metodo",     "Il metodo di analisi",                False),
+    ("percorsi",   "I percorsi strategici",               False),
+    ("attuazione", "Attuazione: tappe e criticità",       False),
+    ("strumenti",  "Strumenti di finanziamento",          False),
+]
+
+
+def costruisci_parte_generale() -> dict:
+    """Il documento comune, nella stessa forma di quello comunale.
+
+    Restituisce lo stesso dizionario che si da' in pasto ai renderer, con la
+    lista "capitoli" gia' numerata: documenti.py non distingue i due documenti
+    e non va toccato.
+    """
+    testi = {
+        "quadro": [leggi_md(FILE_QUADRO)],
+        "metodo": [leggi_md("3-maturita_intro_it.md"),
+                   leggi_md("4-profilo_intro_it.md")],
+        "percorsi": [intro_percorsi(),
+                     testo_da_template("5-premessa_it.md", {},
+                                       TESTO_PREMESSA_PERCORSI)],
+        "attuazione": [sezione_tappe(), sezione_ostacoli()],
+        "strumenti": [_schede_strumenti()],
+    }
+
+    capitoli, n = [], 0
+    for chiave, titolo, _allegato in STRUTTURA_GENERALE:
+        pezzi = [t for t in testi.get(chiave, []) if t and t.strip()]
+        if not pezzi:
+            continue
+        n += 1
+        capitoli.append((f"Capitolo {n}", titolo, "",
+                         [normalizza_uscita(t) for t in pezzi]))
+
+    # Nessun front matter: la copertina dice gia' che documento e', e una
+    # pagina che spiega che cosa contiene un documento di venti pagine con
+    # l'indice davanti non aggiunge niente.
+    return {
+        "livello": "", "profilo": "", "comune": TITOLO_GENERALE,
+        "intro": "", "capitoli": capitoli, "sankey_png": None,
+    }
+
+
+# =============================================================================
+# LA STRUTTURA DEL DOCUMENTO
+# =============================================================================
+
+# L'indice del piano. Prima questa lista stava in documenti.py come costante
+# PASSI — tre passi cablati nel renderer, scritti con le chiavi del dizionario
+# dei contenuti — e un capitolo nuovo andava aggiunto in tre punti distinti:
+# la costante, il dizionario e il ramo Word. Il renderer, per di piu', doveva
+# sapere che cosa fosse un "profilo_calcolato". Qui invece la struttura sta
+# accanto al contenuto che la riempie, e il renderer riceve solo capitoli con
+# dentro i testi gia' composti.
+#
+# Il terzo campo distingue i capitoli numerati (1, 2, 3...) dagli allegati
+# (A, B, C...), che si contano a parte e stanno in fondo.
+STRUTTURA = [
+    ("statoarte",    "Il Comune oggi",                               False),
+    ("visione",      "La visione al 2035",                           False),
+    ("percorsi",     "I percorsi individuati",                       False),
+    ("piano",        "Il piano operativo",                           False),
+    ("territorio",   tr("Rapporti con le imprese del territorio"),       False),
+    ("monitoraggio", "Monitoraggio e revisione",                     False),
+    # In coda, come allegati: la scheda tecnica e' materiale di riscontro, si
+    # consulta quando si vuole verificare un numero citato nel corpo, e in
+    # apertura rimandava la lettura del piano di cinque pagine di tabelle.
+    ("sintesi",      "Scheda tecnica del Comune",                    True),
+    ("metodo",       tr("Livello di maturità e profilo del Comune"),     True),
+]
+
+
+def _testi_dei_capitoli(riga, livello, profilo, punteggi, profilo_file, bilancio) -> dict:
+    """Che cosa finisce dentro ciascun capitolo di STRUTTURA.
+
+    Le voci con lista vuota sono i capitoli ancora da costruire: restano qui,
+    e non in un commento, perche' l'elenco dica da solo che cosa manca.
+    """
+    return {
+        "sintesi": [scheda_tecnica(riga, livello, profilo, punteggi),
+                    testo_profilo(profilo, punteggi)],
+        # Il contesto normativo, i percorsi, le tappe, le criticita' e le
+        # schede degli strumenti stanno nella Parte generale: identici per
+        # ogni Comune, si aggiornano una volta sola quando cambia una norma.
+        "quadro": [],
+        # Lo stato dell'arte energetico esiste per i Comuni pilota, gli unici
+        # per cui il bilancio e' stato ricostruito, e per chiunque carichi il
+        # proprio: altrove sarebbe un capitolo che ripete la scheda tecnica.
+        "statoarte": [sezione_stato_energetico(riga, bilancio)
+                      if (bilancio and bilancio.get("misure")) or e_pilota(riga)
+                      else ""],
+        "visione": [sezione_visione(riga, livello, profilo)],
+        # L'introduzione al metodo dei percorsi apre il capitolo che quei
+        # percorsi li applica: il lettore deve sapere come sono fatti appena
+        # prima di vederne il risultato, non venti pagine avanti.
+        "percorsi": [testo_passo2(riga, profilo)],
+        "piano": [testo_piano(riga, livello, profilo)],
+        # Le due pagine staccabili: quella da portare all'azienda e quella su
+        # cio' che al Comune resta comunque. Sono le uniche due che un
+        # amministratore tira fuori dalla cartella, e stanno insieme.
+        "territorio": [_sezione_azienda(riga), _sezione_eredita(riga)],
+        "monitoraggio": [sezione_monitoraggio(riga)],
+        # Il metodo di calcolo sta nella Parte generale; qui resta l'esito
+        # che riguarda questo Comune.
+        "metodo": [leggi_md(f"3-maturita_{livello}_it.md"),
+                   leggi_md(profilo_file) if profilo else ""],
+    }
+
+
+def costruisci_capitoli(riga, livello, profilo, punteggi, profilo_file,
+                        bilancio=None) -> list:
+    """I capitoli effettivamente da stampare, gia' numerati.
+
+    Un capitolo senza testo non viene emesso: in un indice un capitolo vuoto e'
+    peggio di un capitolo assente. La numerazione si forma dopo lo scarto, cosi'
+    non restano buchi fra un numero e il successivo.
+
+    Ogni voce e' (occhiello, titolo, sottotitolo, [testi]).
+    """
+    testi = _testi_dei_capitoli(riga, livello, profilo, punteggi, profilo_file,
+                                bilancio)
+    capitoli, n_capitolo, n_allegato = [], 0, 0
+
+    for chiave, titolo, e_allegato in STRUTTURA:
+        pezzi = [t for t in testi.get(chiave, []) if t and t.strip()]
+        if not pezzi:
+            continue
+        if e_allegato:
+            n_allegato += 1
+            occhiello = f"Allegato {chr(ord('A') + n_allegato - 1)}"
+        else:
+            n_capitolo += 1
+            occhiello = f"Capitolo {n_capitolo}"
+        # Nessun sottotitolo sulle divisorie: il nome del Comune sta in
+        # copertina e in apertura della sintesi, e ripeterlo sulla prima
+        # divisoria lo legava a un capitolo invece che al documento.
+        capitoli.append((occhiello, titolo, "", pezzi))
+
+    return capitoli
+
+
+def costruisci_contenuti(riga, livello, profilo, punteggi, bilancio=None) -> dict:
+    """bilancio e' il risultato di sankey.prepara(), o None se il Comune non ha
+    caricato il file dei consumi: in quel caso il capitolo sullo stato dell'arte
+    esce lo stesso, con i soli dati dei questionari."""
     profilo_file = f"4-profilo_{profilo}_it.md" if profilo else ""
-    return {k: (normalizza_uscita(v) if isinstance(v, str) else v)
-            for k, v in _contenuti_grezzi(riga, livello, profilo,
-                                          punteggi, profilo_file).items()}
+    grezzi = _contenuti_grezzi(riga, livello, profilo, punteggi, profilo_file,
+                               bilancio)
+    contenuti = {k: _normalizza_valore(v) for k, v in grezzi.items()}
+    # l'immagine viaggia a parte: e' l'unico pezzo del documento che non e' testo
+    contenuti["sankey_png"] = (bilancio or {}).get("png")
+    return contenuti
 
 
-def _contenuti_grezzi(riga, livello, profilo, punteggi, profilo_file) -> dict:
+def _normalizza_valore(valore):
+    """normalizza_uscita() sui testi, dovunque si trovino.
+
+    I capitoli sono una lista di tuple con dentro i testi: senza questo passaggio
+    sarebbero l'unica parte del documento a saltare la normalizzazione, e la
+    differenza si vedrebbe solo a PDF stampato.
+    """
+    if isinstance(valore, str):
+        return normalizza_uscita(valore)
+    if isinstance(valore, list):
+        return [(occhiello, titolo, sotto, [normalizza_uscita(t) for t in pezzi])
+                for occhiello, titolo, sotto, pezzi in valore]
+    return valore
+
+
+def _contenuti_grezzi(riga, livello, profilo, punteggi, profilo_file,
+                      bilancio=None) -> dict:
     return {
         "livello": livello,
         "profilo": profilo,
         "comune": str(riga[COL_NOME]),
-        # La sintesi apre il documento, subito dopo copertina e indice: e' la
-        # pagina che i Comuni hanno chiesto esplicitamente, perche' chi decide
-        # non legge trenta pagine e chi le legge vuole comunque il riassunto
-        # davanti. Sta dentro "intro" per non toccare il renderer.
-        "intro": (sintesi_esecutiva(riga, livello, profilo, punteggi)
-                  + "\n\n<<<PAGINA>>>\n\n" + leggi_md("1-intro_it.md")),
-        "struttura": leggi_md("2-struttura_plan_it.md"),
-        "mat_intro": leggi_md("3-maturita_intro_it.md"),
-        # L'introduzione ai percorsi chiude il blocco sulla maturità: il metodo
-        # va spiegato prima che il lettore incontri il profilo del proprio
-        # Comune, altrimenti legge un verdetto senza sapere come è stato formato.
-        "mat_dettaglio": (leggi_md(f"3-maturita_{livello}_it.md")
-                          + ("\n\n<<<PAGINA>>>\n\n" + intro_percorsi()
-                             if intro_percorsi() else "")),
-        "profilo_intro": leggi_md("4-profilo_intro_it.md"),
-        "profilo_calcolato": testo_profilo(profilo, punteggi),
-        "profilo_dettaglio": leggi_md(profilo_file) if profilo else "",
+        # Il front matter e' un blocco solo, di due pagine: la sintesi per chi
+        # decide. Le due pagine che lo precedevano — "Il ruolo dell'idrogeno
+        # nella transizione energetica" e "La struttura dell'Action Plan" —
+        # spiegavano il documento prima che il documento cominciasse. Il
+        # contenuto della prima e' confluito nella premessa del capitolo sui
+        # percorsi, quello della seconda nelle righe di chiusura della sintesi.
+        "intro": sintesi_esecutiva(riga, livello, profilo, punteggi),
+        # Serve all'anteprima a schermo del tool, che mostra i soli percorsi.
         "passo2": testo_passo2(riga, profilo),
-        "passo3": _passo3_con_allegato(riga, livello, profilo),
+        "capitoli": costruisci_capitoli(riga, livello, profilo, punteggi,
+                                        profilo_file, bilancio),
     }
 
 
-# Il quadro normativo nazionale e regionale occupava le prime sette pagine: il
-# Comune apriva il documento e trovava PNIEC, Strategia FVG e ruolo dei Comuni
-# prima del proprio nome. Lo stesso testo, invariato, va in chiusura come
-# allegato: serve a motivare le scelte in sede istituzionale, non a introdurle.
-FILE_ALLEGATO_QUADRO = "9-allegato_quadro_it.md"
+# Il quadro normativo, ora Capitolo 2. Nella prima versione occupava le sette
+# pagine di apertura e il Comune trovava PNIEC e Strategia FVG prima del proprio
+# nome; per un periodo e' finito in fondo come allegato. Sta bene qui: la
+# scheda del Comune resta davanti, e i vincoli arrivano prima dei percorsi che
+# da quei vincoli dipendono.
+#
+# Il file e' organizzato sui quattro livelli — europeo, nazionale, regionale,
+# comunale — perche' la versione slovena cambia i due centrali e lascia intatti
+# il primo e l'ultimo.
+FILE_QUADRO = "2b-quadro_it.md"
 
 
 def _sezione_eredita(riga) -> str:
@@ -4457,64 +4112,44 @@ def _sezione_eredita(riga) -> str:
     tetti = (numero(riga.get("T25_SUP_TETTI_CIV_MQ")) or 0) + \
             (numero(riga.get("T25_SUP_TETTI_IND_MQ")) or 0)
     if sup or tetti:
-        voce = "La mappa delle superfici su cui il territorio può produrre energia: "
+        voce = tr("La mappa delle superfici su cui il territorio può produrre energia: ")
         parti = []
         if sup:
             parti.append(f"{decimale(sup / 10000)} ettari a terra")
         if tetti:
             parti.append(f"{circa(tetti)} m² di coperture")
         beni.append((" e ".join(parti).capitalize() + " già censiti e qualificati",
-                     "Serve per il PAESC, per una comunità energetica rinnovabile e per "
-                     "qualunque candidatura su bandi fotovoltaici: è la parte più lenta "
-                     "di quelle istruttorie, ed è fatta."))
+                     tr("Serve per il PAESC, per una comunità energetica rinnovabile e per qualunque candidatura su bandi fotovoltaici: è la parte più lenta di quelle istruttorie, ed è fatta.")))
 
     cap = numero(riga.get("T25_CAPACITA_RESIDUA_MW"))
     if cap:
-        beni.append((f"La capacità residua del nodo di rete, pari a "
-                     f"{decimale(cap)} MW",
-                     "È il vincolo che determina quanta potenza rinnovabile il territorio "
-                     "può effettivamente connettere, a prescindere dalla tecnologia. "
-                     "Averla verificata evita di progettare impianti che la rete non "
-                     "accetterebbe."))
+        beni.append((tr("La capacità residua del nodo di rete, pari a {a0} MW").format(a0=decimale(cap)),
+                     tr("È il vincolo che determina quanta potenza rinnovabile il territorio può effettivamente connettere, a prescindere dalla tecnologia. Averla verificata evita di progettare impianti che la rete non accetterebbe.")))
 
     term = numero(riga.get("T24_FABBISOGNO_TERMICO_KWH_ANNO"))
     if term:
-        beni.append((f"Il fabbisogno termico del patrimonio edilizio pubblico, "
-                     f"{circa(term / 1000)} MWh all'anno",
-                     "È il dato di partenza per il Conto Termico e per qualunque "
-                     "intervento di efficientamento, che è la voce indicata più spesso "
-                     "come prioritaria dalle amministrazioni."))
+        beni.append((tr("Il fabbisogno termico del patrimonio edilizio pubblico, {a0} MWh all'anno").format(a0=circa(term / 1000)),
+                     tr("È il dato di partenza per il Conto Termico e per qualunque intervento di efficientamento, che è la voce indicata più spesso come prioritaria dalle amministrazioni.")))
 
     veicoli = numero(riga.get("T22_N_VEICOLI_ANALIZZATI"))
     if veicoli:
-        beni.append((f"L'analisi del costo totale di possesso su "
-                     f"{formatta_numero(veicoli)} mezzi della flotta comunale",
-                     "Vale per qualunque scelta di alimentazione: dice quali mezzi "
-                     "conviene elettrificare, quali tenere a gasolio fino al fine vita e "
-                     "quali non hanno alternativa. È utilizzabile alla prossima gara."))
+        beni.append((tr("L'analisi del costo totale di possesso su {a0} mezzi della flotta comunale").format(a0=formatta_numero(veicoli)),
+                     tr("Vale per qualunque scelta di alimentazione: dice quali mezzi conviene elettrificare, quali tenere a gasolio fino al fine vita e quali non hanno alternativa. È utilizzabile alla prossima gara.")))
 
     aziende = numero(riga.get("T21_N_AZIENDE_IDONEE"))
     if aziende:
-        beni.append((f"Il censimento dei processi energivori sul territorio, "
-                     f"{formatta_numero(aziende)} aziende",
-                     "Identifica dove si concentrano i consumi industriali e quali "
-                     "processi sono elettrificabili: è la base per un dialogo con le "
-                     "imprese che prescinde dall'idrogeno."))
+        beni.append((tr("Il censimento dei processi energivori sul territorio, {a0} aziende").format(a0=formatta_numero(aziende)),
+                     tr("Identifica dove si concentrano i consumi industriali e quali processi sono elettrificabili: è la base per un dialogo con le imprese che prescinde dall'idrogeno.")))
 
     if not beni:
         return ""
 
-    out = ["", "<<<PAGINA>>>", "", "## Che cosa resta a questo Comune in ogni caso", "",
-           "Se al termine del percorso dovesse risultare che sul territorio l'idrogeno "
-           "non ha un impiego sensato — esito legittimo e in molti casi corretto — il "
-           "lavoro svolto non va perduto. Questi sono i risultati già acquisiti, "
-           "utilizzabili domani e indipendenti da qualunque decisione sull'idrogeno.", ""]
+    out = ["", "<<<PAGINA>>>", "", "## Risultati acquisiti indipendentemente dall'esito", "",
+           tr("Qualora al termine del percorso risulti che sul territorio l'idrogeno non trova un impiego sostenibile, esito legittimo e in molti casi corretto, il lavoro svolto conserva la propria utilità. Di seguito sono elencati i risultati già conseguiti, utilizzabili a prescindere da qualunque determinazione sull'idrogeno."), ""]
     for titolo, uso in beni:
         out.append(f"**{titolo}.** {uso}")
         out.append("")
-    out.append("È il motivo per cui questo percorso conviene completarlo anche a chi "
-               "considera l'idrogeno una priorità lontana: il costo è la raccolta dei "
-               "dati, e quei dati servono comunque.")
+    out.append(tr("Per questa ragione il percorso è utile anche alle amministrazioni che collocano l'idrogeno fra le priorità di lungo periodo: l'onere si riduce alla raccolta dei dati, che risultano comunque necessari."))
     out.append("")
     return "\n".join(out)
 
@@ -4531,62 +4166,44 @@ def _sezione_azienda(riga) -> str:
     if not aziende:
         return ""
 
-    out = ["", "<<<PAGINA>>>", "", "## Da portare all'incontro con l'azienda", "",
-           "Questa pagina si può stampare e portare all'incontro. Contiene le cinque "
-           "informazioni da chiedere all'azienda e quello che il Comune può mettere "
-           "sul tavolo in cambio.", "",
-           "### Che cosa chiedere", "",
+    out = ["", "<<<PAGINA>>>", "", tr("## Elementi per l'interlocuzione con l'impresa"), "",
+           tr("La sezione raccoglie le informazioni da acquisire presso l'impresa e gli elementi che l'Amministrazione può offrire in sede di confronto. È predisposta per essere stampata e utilizzata durante l'incontro."), "",
+           "### Informazioni da acquisire", "",
            "| Domanda | Perché serve |", "| --- | --- |",
-           "| Quanta energia termica consuma il processo, in MWh all'anno, e con quale "
-           "combustibile oggi | È il numero da cui discende tutto: senza, qualunque "
-           "dimensionamento è un'ipotesi |",
-           "| A che temperatura lavora il processo | Sotto i 150 °C una pompa di calore "
-           "fa lo stesso lavoro a un terzo del costo: l'idrogeno non è in gara |",
-           "| Il processo è continuo o discontinuo, e su quante ore l'anno | Un "
-           "utilizzatore continuo rende sostenibile un impianto; uno stagionale no |",
-           "| L'idrogeno serve come combustibile o entra nella reazione | Se è materia "
-           "prima non esiste alternativa elettrica, ed è il caso in cui il progetto ha "
-           "le gambe più solide |",
-           "| Sareste disposti a firmare un contratto di acquisto pluriennale, e per "
-           "quale volume | È la domanda che distingue un interesse da un progetto, ed è "
-           "ciò che le banche e i bandi chiedono |", "",
-           "### Che cosa il Comune può mettere sul tavolo", "",
-           "- **Un'area**, individuata e verificata sotto il profilo urbanistico. È il "
-           "contributo che un operatore privato non può procurarsi da solo e quello che "
-           "fa la differenza sui tempi.",
-           "- **I tempi autorizzativi**, cioè l'impegno a istruire la pratica senza "
-           "code. Per un investitore vale quanto un contributo.",
-           "- **L'aggregazione della domanda**: mettere attorno allo stesso tavolo più "
-           "utilizzatori è ciò che porta un progetto sopra la soglia di sostenibilità.",
-           "- **La candidatura congiunta** a bandi regionali o europei, dove la presenza "
-           "dell'ente pubblico è spesso un requisito e quasi sempre un punteggio.", "",
-           "> Un avvertimento che conviene dire subito, in apertura di colloquio: se dal "
-           "confronto emerge che il processo è elettrificabile, questo è un buon esito e "
-           "non un fallimento. Costa a entrambi molto meno scoprirlo adesso che dopo uno "
-           "studio di fattibilità.", ""]
+           tr("| Quanta energia termica consuma il processo, in MWh all'anno, e con quale combustibile oggi | È il dato da cui discende l'intero dimensionamento |"),
+           tr("| A che temperatura lavora il processo | Al di sotto dei 150 °C una pompa di calore svolge la medesima funzione a un terzo del costo |"),
+           tr("| Il processo è continuo o discontinuo, e su quante ore l'anno | La continuità del prelievo determina la sostenibilità dell'impianto |"),
+           tr("| L'idrogeno serve come combustibile o entra nella reazione | Come materia prima non esiste alternativa elettrica, e il progetto poggia su basi più solide |"),
+           tr("| Sareste disposti a firmare un contratto di acquisto pluriennale, e per quale volume | Distingue una manifestazione di interesse da un impegno, ed è il requisito richiesto da istituti di credito e bandi |"), "",
+           "### Contributo dell'Amministrazione", "",
+           tr("- **Un'area** individuata e verificata sotto il profilo urbanistico: è il contributo non reperibile autonomamente da un operatore privato e quello che incide maggiormente sui tempi."),
+           tr("- **La certezza dei tempi autorizzativi**, ossia l'impegno a istruire il procedimento in via prioritaria, che per un investitore ha un valore equiparabile a quello di un contributo."),
+           tr("- **L'aggregazione della domanda**, ossia il coinvolgimento di più utilizzatori, condizione che porta il progetto oltre la soglia di sostenibilità."),
+           tr("- **La candidatura congiunta** a bandi regionali o europei, dove la presenza dell'ente pubblico è spesso un requisito e quasi sempre un punteggio."), "",
+           tr("> È opportuno precisare in apertura di colloquio che l'eventuale emergere dell'elettrificabilità del processo costituisce un esito favorevole e non un insuccesso: accertarlo in questa fase comporta per entrambe le parti un onere assai inferiore rispetto a uno studio di fattibilità."), ""]
     return "\n".join(out)
 
 
-def _passo3_con_allegato(riga, livello, profilo) -> str:
-    """Il piano, poi le due pagine staccabili, poi il quadro normativo.
-
-    L'ordine non è casuale: la pagina per l'azienda e quella su ciò che resta
-    comunque sono le due che un amministratore porta fuori dalla stanza, quindi
-    stanno dopo il piano e prima dell'allegato, dove si trovano sfogliando
-    all'indietro dalla fine.
-    """
-    parti = [testo_piano(riga, livello, profilo),
-             _sezione_azienda(riga),
-             _sezione_eredita(riga)]
-    if os.path.exists(FILE_ALLEGATO_QUADRO):
-        parti.append("<<<PAGINA>>>\n\n" + leggi_md(FILE_ALLEGATO_QUADRO))
-    return "\n\n".join(p for p in parti if p and p.strip())
-
-
 def file_attesi(livello, profilo):
-    attesi = ["1-intro_it.md", "2-struttura_plan_it.md", "3-maturita_intro_it.md",
-              f"3-maturita_{livello}_it.md", "4-profilo_intro_it.md",
-              "5-percorsi_intro_it.md", FILE_ALLEGATO_QUADRO]
+    attesi = ["3-maturita_intro_it.md", f"3-maturita_{livello}_it.md",
+              "4-profilo_intro_it.md", "5-percorsi_intro_it.md",
+              "5-premessa_it.md", FILE_QUADRO]
     if profilo:
         attesi.append(f"4-profilo_{profilo}_it.md")
     return attesi
+
+
+def modelli_non_tradotti(livello, profilo) -> list:
+    """I modelli che in questa lingua ricadranno sull'italiano.
+
+    Serve a dirlo prima di generare: un documento sloveno con tre capitoli in
+    italiano si consegna lo stesso, ma chi lo consegna deve saperlo.
+    """
+    if lingue.LINGUA == "it":
+        return []
+    fuori = []
+    for atteso in file_attesi(livello, profilo):
+        nomi = nomi_md(atteso)
+        if len(nomi) > 1 and not os.path.exists(nomi[0]):
+            fuori.append(nomi[0])
+    return fuori
