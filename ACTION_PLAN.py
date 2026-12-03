@@ -424,24 +424,24 @@ if "pdf" in st.session_state:
         st.caption(TT("modello_non_tradotto", f=modello))
 
 # La Parte generale non dipende dal Comune: si genera una volta e accompagna
-# tutti i piani. Sta in un riquadro a parte perche' non e' un allegato del
-# singolo documento ma il suo complemento.
-st.write("")
-with st.expander(TT("generale_titolo")):
-    st.caption(TT("generale_aiuto"))
-    if st.button(TT("generale_genera"), use_container_width=True):
-        with st.spinner(TT("in_corso")):
-            comune = C.costruisci_parte_generale()
-            st.session_state["gen_pdf"] = D.genera_pdf(comune)
-            st.session_state["gen_docx"] = D.genera_docx(comune)
-    if "gen_pdf" in st.session_state:
-        g1, g2 = st.columns(2)
-        g1.download_button(TT("scarica_pdf"), data=st.session_state["gen_pdf"],
-                           file_name="H2READY_Parte_generale.pdf",
-                           mime="application/pdf", use_container_width=True,
-                           key="dl_gen_pdf")
-        g2.download_button(TT("scarica_word"), data=st.session_state["gen_docx"],
-                           file_name="H2READY_Parte_generale.docx",
-                           use_container_width=True, key="dl_gen_docx",
-                           mime="application/vnd.openxmlformats-officedocument."
-                                "wordprocessingml.document")
+# tutti i piani. Stava dentro un expander, in fondo alla pagina, e li' non la
+# trovava nessuno: e' il secondo documento da consegnare, non una diagnostica.
+st.divider()
+st.subheader(TT("generale_titolo"))
+st.caption(TT("generale_aiuto"))
+if st.button(TT("generale_genera"), use_container_width=True):
+    with st.spinner(TT("in_corso")):
+        generale = C.costruisci_parte_generale()
+        st.session_state["gen_pdf"] = D.genera_pdf(generale)
+        st.session_state["gen_docx"] = D.genera_docx(generale)
+if "gen_pdf" in st.session_state:
+    g1, g2 = st.columns(2)
+    g1.download_button(TT("scarica_pdf"), data=st.session_state["gen_pdf"],
+                       file_name="H2READY_Parte_generale.pdf",
+                       mime="application/pdf", use_container_width=True,
+                       key="dl_gen_pdf")
+    g2.download_button(TT("scarica_word"), data=st.session_state["gen_docx"],
+                       file_name="H2READY_Parte_generale.docx",
+                       use_container_width=True, key="dl_gen_docx",
+                       mime="application/vnd.openxmlformats-officedocument."
+                            "wordprocessingml.document")
