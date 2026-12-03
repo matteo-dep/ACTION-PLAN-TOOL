@@ -25,6 +25,11 @@ BLU = (0, 51, 153)
 BLU_HEX = "003399"
 GRIGIO = (110, 110, 110)
 
+# Il segnaposto che contenuti.py lascia nel testo al posto del diagramma di
+# Sankey. L'immagine arriva da fuori, in pdf.sankey o come argomento del
+# ramo Word, perche' il contenuto resta testo fino al momento del disegno.
+SEGNAPOSTO_SANKEY = "<<<SANKEY>>>"
+
 # =============================================================================
 # PARSING DEL MARKDOWN
 # =============================================================================
@@ -53,6 +58,8 @@ def blocchi_markdown(md: str):
 
         if stripped == "<<<PAGINA>>>":
             yield ("pagina", None)
+        elif stripped == SEGNAPOSTO_SANKEY:
+            yield ("sankey", None)
         elif re.fullmatch(r"-{3,}|_{3,}|\*{3,}", stripped):
             yield ("riga", None)
         elif stripped.startswith("####"):
@@ -417,9 +424,27 @@ def _intestazione_tabella(pdf):
     return FontFace(emphasis="BOLD", color=BLU, fill_color=(226, 232, 243))
 
 
+def _pdf_immagine(pdf, dati, larghezza=170):
+    """Un'immagine centrata, che non si spezza a cavallo di due pagine."""
+    if not dati:
+        return
+    from PIL import Image
+    sorgente = io.BytesIO(dati)
+    with Image.open(sorgente) as img:
+        proporzione = img.height / img.width
+    alta = larghezza * proporzione
+    if pdf.get_y() + alta > pdf.h - pdf.b_margin:
+        pdf.add_page()
+    sorgente.seek(0)
+    pdf.image(sorgente, x=(pdf.w - larghezza) / 2, y=pdf.get_y(), w=larghezza)
+    pdf.set_y(pdf.get_y() + alta + 4)
+
+
 def scrivi_markdown_pdf(pdf, md: str):
     for tipo, contenuto in blocchi_markdown(md):
-        if tipo == "tabella":
+        if tipo == "sankey":
+            _pdf_immagine(pdf, getattr(pdf, "sankey", None))
+        elif tipo == "tabella":
             _pdf_tabella(pdf, contenuto)
         elif tipo == "pagina":
             if pdf.get_y() > pdf.t_margin + 30:
@@ -478,25 +503,46 @@ def scrivi_markdown_pdf(pdf, md: str):
             pdf.ln(2)
 
 
+def _senza_titolo_doppio(testo, titolo):
+    """Toglie l'H1 iniziale quando ripete il titolo del capitolo.
+
+    Con la divisoria a pagina intera il doppione non si notava, perche' i due
+    titoli stavano su fogli diversi. Ora la fascia del capitolo e il testo
+    sono sulla stessa pagina, e lo stesso titolo comparirebbe due volte a tre
+    centimetri di distanza.
+    """
+    righe = testo.lstrip("\n").split("\n")
+    if righe and righe[0].startswith("# "):
+        if righe[0][2:].strip().casefold() == titolo.strip().casefold():
+            return "\n".join(righe[1:]).lstrip("\n")
+    return testo
+
+
 def _pdf_divisoria(pdf, occhiello, titolo, sottotitolo=""):
-    pdf.pagina_piena = True
+    """Il titolo del capitolo in testa alla sua prima pagina di testo.
+
+    Era una pagina intera a fondo blu con sopra due righe. Fra i due documenti
+    erano tredici pagine quasi bianche, e la prima pagina di ogni capitolo
+    restava comunque vuota a meta'. Ora il capitolo si apre su pagina nuova,
+    ma il testo comincia sotto il titolo invece che dopo un foglio.
+    """
     pdf.add_page()
-    pdf.pagine_piene.add(pdf.page_no())
+    fascia = 26
     pdf.set_fill_color(*BLU)
-    pdf.rect(0, 0, 210, 297, "F")
+    pdf.rect(0, pdf.t_margin - 4, 210, fascia, "F")
     pdf.set_text_color(255, 255, 255)
-    pdf.set_y(110); pdf.font("B", 13)
-    pdf.cell(0, 8, pdf.txt(occhiello.upper()), align="C", new_x="LMARGIN", new_y="NEXT")
-    pdf.ln(4)
-    pdf.set_draw_color(255, 255, 255)
-    pdf.line(85, pdf.get_y(), 125, pdf.get_y())
-    pdf.ln(10); pdf.font("B", 22)
-    pdf.multi_cell(0, 12, pdf.txt(titolo), align="C")
-    if sottotitolo:
-        pdf.ln(6); pdf.font("", 12)
-        pdf.multi_cell(0, 7, pdf.txt(sottotitolo), align="C")
+    pdf.set_y(pdf.t_margin - 1); pdf.set_x(pdf.l_margin)
+    pdf.font("B", 9)
+    pdf.cell(0, 5, pdf.txt(occhiello.upper()), new_x="LMARGIN", new_y="NEXT")
+    pdf.set_x(pdf.l_margin); pdf.font("B", 16)
+    pdf.cell(0, 9, pdf.txt(titolo), new_x="LMARGIN", new_y="NEXT")
     pdf.set_text_color(0, 0, 0)
-    pdf.pagina_piena = False
+    pdf.set_y(pdf.t_margin - 4 + fascia + 7)
+    if sottotitolo:
+        pdf.font("", 11); pdf.set_text_color(*GRIGIO)
+        pdf.multi_cell(0, 7, pdf.txt(sottotitolo))
+        pdf.set_text_color(0, 0, 0)
+        pdf.ln(3)
 
 
 def _pdf_copertina(pdf, comune, livello, profilo):
@@ -513,10 +559,16 @@ def _pdf_copertina(pdf, comune, livello, profilo):
     pdf.font("B", 38); pdf.set_text_color(*BLU)
     pdf.cell(0, 20, pdf.txt("H2READY"), align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(18); pdf.font("B", 24); pdf.set_text_color(20, 20, 20)
-    pdf.multi_cell(0, 13, pdf.txt(f"COMUNE DI {comune.upper()}"), align="C")
+    # La parte generale non e' di nessun Comune: la copertina lo dice e salta
+    # la riga di livello e profilo, che per quel documento non esistono.
+    generale = not livello and not profilo
+    pdf.multi_cell(0, 13, pdf.txt(comune.upper() if generale
+                                  else f"COMUNE DI {comune.upper()}"), align="C")
     pdf.ln(6); pdf.font("", 12); pdf.set_text_color(*GRIGIO)
-    pdf.cell(0, 7, pdf.txt(f"Livello di maturità: {livello}   |   Profilo strategico: {profilo}"),
-             align="C", new_x="LMARGIN", new_y="NEXT")
+    if not generale:
+        pdf.cell(0, 7,
+                 pdf.txt(f"Livello di maturità: {livello}   |   Profilo strategico: {profilo}"),
+                 align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.cell(0, 7, pdf.txt(f"Documento generato il {date.today().strftime('%d/%m/%Y')}"),
              align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_y(262); pdf.set_text_color(255, 255, 255); pdf.font("B", 11)
@@ -529,40 +581,40 @@ def _pdf_copertina(pdf, comune, livello, profilo):
     pdf.pagina_piena = False
 
 
-PASSI = [
-    ("Passo 1", "Livello di maturità e profilo strategico",
-     ["mat_intro", "mat_dettaglio", "profilo_intro", "profilo_calcolato", "profilo_dettaglio"]),
-    ("Passo 2", "Risultato dei percorsi identificati", ["passo2"]),
-    ("Passo 3", "Il piano d'azione", ["passo3"]),
-]
-
-
 def _componi(c: dict, voci_indice=None, pagine_indice=0):
     """Costruisce il documento. Se voci_indice è fornito, inserisce l'indice
-    dopo la copertina usando quelle voci."""
+    dopo la copertina usando quelle voci.
+
+    La sequenza dei capitoli arriva gia' fatta da contenuti.py in c["capitoli"]:
+    qui non si sa quanti siano ne' come si chiamino, e un capitolo nuovo non
+    richiede di toccare il renderer.
+    """
     pdf = H2ReadyPDF()
     pdf.voci_indice = []
-    _pdf_copertina(pdf, c["comune"], c["livello"], c["profilo"] or "n.d.")
+    # il diagramma di Sankey, se il Comune ha caricato il bilancio energetico:
+    # viaggia sul pdf perche' scrivi_markdown_pdf() riceve solo il testo
+    pdf.sankey = c.get("sankey_png")
+    _pdf_copertina(pdf, c["comune"], c["livello"],
+                   c["profilo"] or ("" if not c["livello"] else "n.d."))
 
     if voci_indice is not None:
         pdf.add_page()
         _scrivi_indice(pdf, voci_indice, pagine_indice)
 
-    pdf.add_page(); scrivi_markdown_pdf(pdf, c["intro"])
-    pdf.add_page(); scrivi_markdown_pdf(pdf, c["struttura"])
-
-    for occhiello, titolo, chiavi in PASSI:
-        sotto = f"Comune di {c['comune']}" if occhiello == "Passo 1" else ""
-        _pdf_divisoria(pdf, occhiello, titolo, sotto)
-        pdf.voci_indice.append((0, f"{occhiello} — {titolo}", pdf.page_no()))
+    # La parte generale non ha front matter: senza questa guardia uscirebbe
+    # una pagina bianca fra l'indice e il primo capitolo.
+    if c.get("intro", "").strip():
         pdf.add_page()
-        for k, chiave in enumerate(chiavi):
-            testo = c.get(chiave, "")
-            if not testo:
-                continue
+        scrivi_markdown_pdf(pdf, c["intro"])
+
+    for occhiello, titolo, sottotitolo, pezzi in c.get("capitoli", []):
+        _pdf_divisoria(pdf, occhiello, titolo, sottotitolo)
+        pdf.voci_indice.append((0, f"{occhiello} — {titolo}", pdf.page_no()))
+        for k, testo in enumerate(pezzi):
             if k:
                 pdf.ln(4)
-            scrivi_markdown_pdf(pdf, testo)
+            scrivi_markdown_pdf(pdf, _senza_titolo_doppio(testo, titolo)
+                                if k == 0 else testo)
     return pdf
 
 
@@ -652,9 +704,13 @@ def _paragrafo_con_grassetto(doc, testo, stile=None):
     return p
 
 
-def scrivi_markdown_docx(doc, md: str):
+def scrivi_markdown_docx(doc, md: str, sankey=None):
     for tipo, contenuto in blocchi_markdown(md):
-        if tipo == "tabella":
+        if tipo == "sankey":
+            if sankey:
+                doc.add_picture(io.BytesIO(sankey), width=Cm(16))
+                doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
+        elif tipo == "tabella":
             n = max(len(r) for r in contenuto)
             tabella = doc.add_table(rows=0, cols=n)
             tabella.style = "Table Grid"
@@ -729,10 +785,12 @@ def _docx_copertina(doc, comune, livello, profilo):
     centrato("ACTION PLAN", 16, False, GRIGIO)
     centrato("H2READY", 34, True, BLU)
     doc.add_paragraph()
-    centrato(f"COMUNE DI {comune.upper()}", 22)
+    generale = not livello and not profilo
+    centrato(comune.upper() if generale else f"COMUNE DI {comune.upper()}", 22)
     doc.add_paragraph()
-    centrato(f"Livello di maturità: {livello}   |   Profilo strategico: {profilo}",
-             11, False, GRIGIO)
+    if not generale:
+        centrato(f"Livello di maturità: {livello}   |   Profilo strategico: {profilo}",
+                 11, False, GRIGIO)
     centrato(f"Documento generato il {date.today().strftime('%d/%m/%Y')}", 11, False, GRIGIO)
     for _ in range(4):
         doc.add_paragraph()
@@ -799,18 +857,17 @@ def genera_docx(c: dict) -> bytes:
     coda.font.size = Pt(8)
     coda.font.color.rgb = RGBColor(*GRIGIO)
 
-    _docx_copertina(doc, c["comune"], c["livello"], c["profilo"] or "n.d.")
-    scrivi_markdown_docx(doc, c["intro"])
+    _docx_copertina(doc, c["comune"], c["livello"],
+                    c["profilo"] or ("" if not c["livello"] else "n.d."))
+    if c.get("intro", "").strip():
+        scrivi_markdown_docx(doc, c["intro"])
     doc.add_page_break()
-    scrivi_markdown_docx(doc, c["struttura"])
 
-    for occhiello, titolo, chiavi in PASSI:
-        sotto = f"Comune di {c['comune']}" if occhiello == "Passo 1" else ""
-        _docx_divisoria(doc, occhiello, titolo, sotto)
-        for chiave in chiavi:
-            testo = c.get(chiave, "")
-            if testo:
-                scrivi_markdown_docx(doc, testo)
+    for occhiello, titolo, sottotitolo, pezzi in c.get("capitoli", []):
+        _docx_divisoria(doc, occhiello, titolo, sottotitolo)
+        for k, testo in enumerate(pezzi):
+            scrivi_markdown_docx(doc, _senza_titolo_doppio(testo, titolo)
+                                 if k == 0 else testo, c.get("sankey_png"))
 
     buffer = io.BytesIO()
     doc.save(buffer)
