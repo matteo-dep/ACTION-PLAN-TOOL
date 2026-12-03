@@ -30,8 +30,10 @@ from datetime import datetime
 import streamlit as st
 from streamlit_gsheets import GSheetsConnection
 
+import lingue
 import contenuti as C
 import documenti as D
+import sankey as S
 
 SPREADSHEET_URL = ""      # usato solo se manca nei secrets
 
@@ -62,6 +64,12 @@ _scelta = st.sidebar.selectbox(
     index=list(ETICHETTE.values()).index(_iniziale) if _iniziale in ETICHETTE.values() else 0,
 )
 LANG = ETICHETTE[_scelta]
+
+# La lingua dei CONTENUTI, che non coincide per forza con quella
+# dell'interfaccia: vale solo se esistono il catalogo delle traduzioni e i
+# modelli di testo. Finche' non ci sono, imposta_lingua() restituisce "it" e il
+# documento esce in italiano, senza errori e senza silenzi.
+LANG_CONTENUTI = lingue.imposta_lingua(LANG)
 st.session_state["ap_lang"] = LANG
 
 
@@ -162,6 +170,81 @@ T = {
                     "sl": "Prenesi PDF"},
     "scarica_word": {"it": "Scarica il Word", "en": "Download the Word file",
                      "sl": "Prenesi datoteko Word"},
+    "bilancio_titolo": {
+        "it": "Bilancio energetico comunale (facoltativo)",
+        "en": "Municipal energy balance (optional)",
+        "sl": "Občinska energetska bilanca (neobvezno)",
+    },
+    "bilancio_aiuto": {
+        "it": "Lo stesso file dei consumi che si carica nel generatore di diagrammi "
+              "di Sankey: righe per vettore energetico, colonne per settore. Se lo "
+              "carichi, l'Action Plan si apre sul capitolo \"Il Comune oggi\" con il "
+              "diagramma del bilancio. Senza, quel capitolo riporta i soli dati dei "
+              "questionari.",
+        "en": "The same consumption file used by the Sankey diagram generator: rows "
+              "for energy carriers, columns for sectors. Optional.",
+        "sl": "Ista datoteka porabe kot v generatorju Sankeyjevih diagramov: vrstice "
+              "za energente, stolpci za sektorje. Neobvezno.",
+    },
+    "bilancio_carica": {
+        "it": "Carica l'Excel dei consumi",
+        "en": "Upload the consumption Excel file",
+        "sl": "Naložite Excel z rabo energije",
+    },
+    "bilancio_paese": {
+        "it": "Mix elettrico nazionale di riferimento",
+        "en": "Reference national electricity mix",
+        "sl": "Referenčna nacionalna mešanica elektrike",
+    },
+    "bilancio_divisore": {
+        "it": "Divisore applicato ai dati caricati",
+        "en": "Divisor applied to the uploaded data",
+        "sl": "Delitelj, uporabljen na naloženih podatkih",
+    },
+    "bilancio_divisore_aiuto": {
+        "it": "Lascia 1000 se i consumi sono in kWh: il diagramma esce in MWh. "
+              "Metti 1 se sono gia' in MWh.",
+        "en": "Leave 1000 if the data is in kWh. Use 1 if it is already in MWh.",
+        "sl": "Pustite 1000, ce so podatki v kWh. Vpisite 1, ce so ze v MWh.",
+    },
+    "bilancio_ok": {
+        "it": "Bilancio letto: consumo finale {c} MWh/anno.",
+        "en": "Balance read: final consumption {c} MWh/year.",
+        "sl": "Bilanca prebrana: koncna raba {c} MWh/leto.",
+    },
+    "bilancio_ko": {
+        "it": "Il file non contiene un bilancio leggibile; il capitolo uscira' con i "
+              "soli dati dei questionari.",
+        "en": "The file contains no readable balance; the chapter will use "
+              "questionnaire data only.",
+        "sl": "Datoteka ne vsebuje berljive bilance; poglavje bo uporabilo le podatke "
+              "iz vprasalnikov.",
+    },
+    "generale_titolo": {
+        "it": "Parte generale del Toolkit",
+        "en": "Toolkit general part",
+        "sl": "Splosni del orodja",
+    },
+    "generale_aiuto": {
+        "it": "Il documento comune a tutti i Comuni del progetto: quadro "
+              "normativo, metodo di analisi, percorsi, tappe di verifica e schede "
+              "degli strumenti di finanziamento. Non dipende dal Comune "
+              "selezionato: si genera una volta e accompagna ogni Action Plan.",
+        "en": "The document shared by all municipalities in the project: policy "
+              "framework, method, pathways, milestones and funding instruments.",
+        "sl": "Dokument, skupen vsem obcinam v projektu: zakonodajni okvir, "
+              "metoda, poti, mejniki in viri financiranja.",
+    },
+    "generale_genera": {
+        "it": "Genera la Parte generale",
+        "en": "Generate the general part",
+        "sl": "Ustvari splosni del",
+    },
+    "modello_non_tradotto": {
+        "it": "Capitolo ancora in italiano: manca {f}",
+        "en": "Chapter still in Italian: {f} is missing",
+        "sl": "Poglavje je se v italijanscini: manjka {f}",
+    },
     "nota_lingua": {
         "it": "",
         "en": "⚠️ The generated document is produced in Italian: the content templates "
@@ -273,7 +356,35 @@ if score < C.SOGLIA_MINIMA:
     st.error(TT("livello0"))
     st.stop()
 
-contenuti = C.costruisci_contenuti(riga, livello, profilo, punteggi)
+# Il bilancio energetico non sta nei questionari: e' un dato che il Comune ha
+# gia' (PAESC, piano energetico, contabilita' delle utenze) e che qui si carica
+# nello stesso formato del generatore di Sankey del progetto. Resta facoltativo:
+# senza, il capitolo sullo stato dell'arte esce con i soli dati del Toolkit.
+bilancio = None
+with st.expander(TT("bilancio_titolo")):
+    st.caption(TT("bilancio_aiuto"))
+    file_bilancio = st.file_uploader(TT("bilancio_carica"), type=["xlsx", "xls"])
+    c_paese, c_div = st.columns(2)
+    paese = c_paese.selectbox(TT("bilancio_paese"), ["IT", "SI"],
+                              index=1 if LANG == "sl" else 0)
+    divisore = c_div.number_input(TT("bilancio_divisore"), min_value=0.001,
+                                  value=1000.0, step=1.0,
+                                  help=TT("bilancio_divisore_aiuto"))
+    if file_bilancio is not None:
+        bilancio = S.prepara(file_bilancio, str(riga[C.COL_NOME]),
+                             paese=paese, divisore=divisore)
+        for avviso in bilancio["avvisi"]:
+            st.warning(avviso)
+        if bilancio["misure"]:
+            st.success(TT("bilancio_ok",
+                          c=C.circa(bilancio["misure"]["consumo_finale"])))
+            st.image(bilancio["png"])
+        else:
+            st.error(TT("bilancio_ko"))
+            bilancio = None
+
+contenuti = C.costruisci_contenuti(riga, livello, profilo, punteggi,
+                                   bilancio=bilancio)
 
 assenti = [f for f in C.file_attesi(livello, profilo) if not os.path.exists(f)]
 if assenti:
@@ -307,5 +418,30 @@ if "pdf" in st.session_state:
                        file_name=f"{nome}.docx", use_container_width=True,
                        mime="application/vnd.openxmlformats-officedocument."
                             "wordprocessingml.document")
-    if TT("nota_lingua"):
+    if LANG_CONTENUTI != "it" and lingue.copertura() == 0 and TT("nota_lingua"):
         st.caption(TT("nota_lingua"))
+    for modello in C.modelli_non_tradotti(livello, profilo):
+        st.caption(TT("modello_non_tradotto", f=modello))
+
+# La Parte generale non dipende dal Comune: si genera una volta e accompagna
+# tutti i piani. Sta in un riquadro a parte perche' non e' un allegato del
+# singolo documento ma il suo complemento.
+st.write("")
+with st.expander(TT("generale_titolo")):
+    st.caption(TT("generale_aiuto"))
+    if st.button(TT("generale_genera"), use_container_width=True):
+        with st.spinner(TT("in_corso")):
+            comune = C.costruisci_parte_generale()
+            st.session_state["gen_pdf"] = D.genera_pdf(comune)
+            st.session_state["gen_docx"] = D.genera_docx(comune)
+    if "gen_pdf" in st.session_state:
+        g1, g2 = st.columns(2)
+        g1.download_button(TT("scarica_pdf"), data=st.session_state["gen_pdf"],
+                           file_name="H2READY_Parte_generale.pdf",
+                           mime="application/pdf", use_container_width=True,
+                           key="dl_gen_pdf")
+        g2.download_button(TT("scarica_word"), data=st.session_state["gen_docx"],
+                           file_name="H2READY_Parte_generale.docx",
+                           use_container_width=True, key="dl_gen_docx",
+                           mime="application/vnd.openxmlformats-officedocument."
+                                "wordprocessingml.document")
