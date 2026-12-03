@@ -1,49 +1,15 @@
-## Premessa: che cosa misura questo piano
+## Oggetto e perimetro dell'analisi
 
-L'obiettivo del piano è ridurre le emissioni del territorio. L'idrogeno è uno degli
-strumenti disponibili per farlo, e occupa rispetto a quell'obiettivo una posizione
-precisa e circoscritta.
+L'obiettivo del piano è la riduzione delle emissioni del territorio. L'idrogeno rappresenta uno degli strumenti disponibili a tal fine e occupa, rispetto a tale obiettivo, una posizione circoscritta.
 
-La gerarchia degli interventi di decarbonizzazione è ormai consolidata e non è
-opinabile. Al primo posto sta la riduzione dei consumi — isolare gli edifici,
-efficientare i processi, evitare gli sprechi — perché l'energia che non si consuma
-non va né prodotta né trasportata. Al secondo posto sta l'**elettrificazione
-diretta**: pompe di calore per il riscaldamento, veicoli a batteria per la mobilità
-urbana, forni elettrici e a induzione per i processi industriali che lo consentono.
-È la strada più efficiente, la più matura e quasi sempre la meno costosa.
+La gerarchia degli interventi di decarbonizzazione è consolidata. Al primo livello si colloca la riduzione dei consumi — isolamento degli edifici, efficientamento dei processi, eliminazione degli sprechi — poiché l'energia non consumata non richiede né produzione né trasporto. Al secondo livello si colloca l'**elettrificazione diretta**: pompe di calore per il riscaldamento, veicoli a batteria per la mobilità urbana, forni elettrici e a induzione per i processi industriali che lo consentono. È la via più efficiente, più matura e, nella generalità dei casi, meno onerosa.
 
-L'idrogeno viene dopo, e serve a coprire quello che resta: il **tratto finale della
-decarbonizzazione**, i settori in cui l'elettrificazione incontra limiti fisici o
-chimici insuperabili. Sono una minoranza dei consumi complessivi, ma sono anche i
-più difficili da abbattere, ed è per questo che meritano uno strumento dedicato.
-Impiegare idrogeno dove la batteria o la pompa di calore arrivano altrettanto bene
-non accelera la transizione: la rallenta, perché consuma energia rinnovabile
-preziosa per ottenere un risultato che si sarebbe ottenuto con un terzo di quella
-stessa energia.
+Va inoltre considerato che l'idrogeno è un vettore e non una fonte: la sua disponibilità dipende da processi di produzione a loro volta energivori. La quasi totalità della produzione mondiale deriva tuttora da fonti fossili, con un impatto climatico non compatibile con gli obiettivi di neutralità, mentre l'idrogeno generato per elettrolisi da fonte rinnovabile resta l'opzione più solida fra quelle in grado di concorrervi. Permangono un divario di competitività rispetto alle fonti tradizionali e un rallentamento nell'attuazione dei progetti su scala globale, riconducibile all'entità degli investimenti infrastrutturali richiesti.
 
-### Perché questa analisi vale anche se l'idrogeno non serve
+L'idrogeno interviene in via residuale, a copertura del **tratto finale della decarbonizzazione**, ossia dei settori nei quali l'elettrificazione incontra limiti fisici o chimici non superabili. Si tratta di una quota minoritaria dei consumi complessivi, ma anche della più difficile da abbattere, e per questo meritevole di uno strumento dedicato. L'impiego dell'idrogeno in ambiti serviti con pari efficacia dalla batteria o dalla pompa di calore non accelera la transizione ma la rallenta, poiché destina energia rinnovabile a un risultato conseguibile con un terzo della medesima energia.
 
-C'è una conseguenza di questo ragionamento che conviene rendere esplicita fin
-dall'inizio, perché cambia il senso di tutto il documento.
+Da tale impostazione discende una conseguenza che incide sul significato dell'intero documento. L'idrogeno rinnovabile si produce con elettricità rinnovabile: non esiste idrogeno verde in assenza di un impianto fotovoltaico, eolico o idroelettrico che lo alimenti, e in quantità considerevoli, dal momento che ogni chilogrammo ne richiede circa cinquanta kilowattora. Ne consegue che **la misura della capacità di un territorio di produrre idrogeno coincide con la misura della sua capacità di produrre energia rinnovabile**, e quindi della sua possibilità di decarbonizzarsi con qualunque tecnologia.
 
-L'idrogeno rinnovabile si produce con elettricità rinnovabile: non esiste idrogeno
-verde senza un impianto fotovoltaico, eolico o idroelettrico che lo alimenti, e in
-quantità considerevoli, dato che ogni chilogrammo ne richiede una cinquantina di
-kilowattora. Ne discende che **misurare la capacità di un territorio di produrre
-idrogeno equivale a misurare la sua capacità di produrre energia rinnovabile**, e
-quindi la sua possibilità di decarbonizzarsi con qualunque tecnologia.
+Le rilevazioni che seguono censiscono superfici disponibili, capacità residua della rete elettrica, consumi termici degli edifici pubblici, percorrenze e costi delle flotte comunali, processi industriali energivori. Sono le medesime informazioni richieste da un piano di elettrificazione, da un Piano d'Azione per l'Energia Sostenibile e il Clima, dalla costituzione di una comunità energetica rinnovabile o dalla programmazione degli interventi sul patrimonio edilizio.
 
-Le rilevazioni che seguono censiscono superfici disponibili, capacità residua della
-rete elettrica, consumi termici degli edifici pubblici, percorrenze e costi delle
-flotte comunali, processi industriali energivori. Sono le stesse informazioni
-che servono per un piano di elettrificazione, per un Piano d'Azione per l'Energia
-Sostenibile e il Clima, per una comunità energetica rinnovabile o per la
-programmazione degli interventi sul patrimonio edilizio.
-
-Se al termine dell'analisi risulterà che sul territorio l'idrogeno non ha un impiego
-sensato — esito legittimo e in molti casi corretto — il Comune non si troverà con un
-documento inutile, ma con la mappa della propria capacità di produrre energia pulita
-e con l'ordine di priorità degli interventi che la rendono realizzabile. Il valore
-di questo Action Plan non dipende dal fatto che l'idrogeno risulti conveniente:
-dipende dal fatto che la risposta, qualunque sia, poggi su dati verificabili anziché
-su aspettative.
+Qualora al termine dell'analisi risulti che sul territorio l'idrogeno non trova un impiego sostenibile — esito legittimo e in molti casi corretto — il Comune dispone comunque della mappa della propria capacità di produrre energia pulita e dell'ordine di priorità degli interventi che la rendono realizzabile. Il valore dell'Action Plan non dipende dall'esito favorevole della valutazione sull'idrogeno, ma dal fatto che la risposta, quale che sia, poggi su dati verificabili anziché su aspettative.

@@ -1,4 +1,4 @@
-#### Che cosa significa produrre questa quantità
+#### Fabbisogno di energia e di suolo
 
 Tradurre le tonnellate di idrogeno in energia elettrica e in suolo serve a fissare l'ordine di grandezza dell'impegno richiesto al territorio, prima ancora di discutere di tecnologie e di costi.
 
