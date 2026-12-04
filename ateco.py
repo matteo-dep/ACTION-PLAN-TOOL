@@ -29,10 +29,12 @@ volte superiore a quella reale.
 lavora in continuo, la manifattura leggera no.
 """
 
-FEEDSTOCK = "Feedstock chimico"
-ALTA_TEMP = "Calore ad alta temperatura"
+from lingue import tr
+
+FEEDSTOCK = tr("Feedstock chimico")
+ALTA_TEMP = tr("Calore ad alta temperatura")
 MARGINALE = "Marginale"
-ELETTRIFICA = "Elettrificazione diretta"
+ELETTRIFICA = tr("Elettrificazione diretta")
 
 # -----------------------------------------------------------------------------
 # FAMIGLIE PROVENIENTI DAL TOOL 2.1
@@ -45,47 +47,47 @@ ELETTRIFICA = "Elettrificazione diretta"
 
 FAMIGLIE = {
     "feedstock": (FEEDSTOCK,
-                  "L'idrogeno entra come materia prima chimica, nella sintesi "
+                  tr("L'idrogeno entra come materia prima chimica, nella sintesi "
                   "dell'ammoniaca o nell'idrotrattamento di raffineria: serve alla "
                   "reazione, non al calore, e nessuna alternativa elettrica può "
-                  "sostituirlo."),
+                  "sostituirlo.")),
     "dri": (FEEDSTOCK,
-            "Nella riduzione diretta del minerale di ferro l'idrogeno sostituisce il "
+            tr("Nella riduzione diretta del minerale di ferro l'idrogeno sostituisce il "
             "carbonio come agente riducente, lasciando acqua al posto della CO2: è la "
-            "via principale per l'acciaio primario a zero emissioni."),
+            "via principale per l'acciaio primario a zero emissioni.")),
     "glass": (ALTA_TEMP,
-              "I forni fusori del vetro lavorano in continuo attorno ai 1.500 °C: oltre "
+              tr("I forni fusori del vetro lavorano in continuo attorno ai 1.500 °C: oltre "
               "una certa taglia l'elettrificazione totale è limitata dalla durata degli "
-              "elettrodi e dalla densità di potenza."),
+              "elettrodi e dalla densità di potenza.")),
     "calcination": (MARGINALE,
-                    "La calcinazione di cemento, calce e refrattari può usare idrogeno, "
+                    tr("La calcinazione di cemento, calce e refrattari può usare idrogeno, "
                     "ma compete con biometano e combustibili solidi secondari; inoltre "
                     "gran parte delle emissioni è di processo e non si elimina cambiando "
-                    "il solo combustibile."),
+                    "il solo combustibile.")),
     "heattreat": (MARGINALE,
-                  "Trattamenti termici e rivestimenti metallici stanno fra i 500 e i "
+                  tr("Trattamenti termici e rivestimenti metallici stanno fra i 500 e i "
                   "1.200 °C: forni a induzione o a resistenza sono spesso più efficienti, "
-                  "e l'idrogeno si giustifica dove serve un'atmosfera chimica specifica."),
+                  "e l'idrogeno si giustifica dove serve un'atmosfera chimica specifica.")),
     "borderline": (MARGINALE,
-                   "Processo termico a media temperatura in un settore non prioritario: "
+                   tr("Processo termico a media temperatura in un settore non prioritario: "
                    "va verificato caso per caso, ma di norma l'elettrificazione diretta "
-                   "resta preferibile."),
+                   "resta preferibile.")),
     "cracking": (ELETTRIFICA,
-                 "Lo steam cracking genera idrogeno come sottoprodotto: non è un "
-                 "fabbisogno da pianificare ed è escluso dalle quote RED III."),
+                 tr("Lo steam cracking genera idrogeno come sottoprodotto: non è un "
+                 "fabbisogno da pianificare ed è escluso dalle quote RED III.")),
     "smr": (ELETTRIFICA,
-            "Lo steam methane reforming produce idrogeno grigio: non è un consumatore da "
-            "convertire, ma un impianto da sostituire con l'elettrolisi."),
+            tr("Lo steam methane reforming produce idrogeno grigio: non è un consumatore da "
+            "convertire, ma un impianto da sostituire con l'elettrolisi.")),
     "byproduct": (ELETTRIFICA,
-                  "Qui l'idrogeno è un sottoprodotto industriale, spesso già recuperato "
-                  "in loco e non computabile ai fini delle quote RED III."),
+                  tr("Qui l'idrogeno è un sottoprodotto industriale, spesso già recuperato "
+                  "in loco e non computabile ai fini delle quote RED III.")),
     "energy_waste": (ELETTRIFICA,
-                     "Vapore, generazione elettrica, edilizia e data center richiedono "
+                     tr("Vapore, generazione elettrica, edilizia e data center richiedono "
                      "calore a bassa temperatura o sola elettricità: bruciare idrogeno "
-                     "qui è uno spreco termodinamico."),
+                     "qui è uno spreco termodinamico.")),
     "none": (ELETTRIFICA,
-             "Codice non prioritario o processo a bassa temperatura facilmente "
-             "elettrificabile."),
+             tr("Codice non prioritario o processo a bassa temperatura facilmente "
+             "elettrificabile.")),
 }
 
 
@@ -97,137 +99,137 @@ def da_famiglia(famiglia):
 
 
 VERDETTI = {
-    FEEDSTOCK: "**Idoneo** - l'idrogeno entra nella reazione chimica: nessuna "
-               "alternativa elettrica è possibile.",
-    ALTA_TEMP: "**Idoneo** - il calore richiesto supera i limiti pratici "
-               "dell'elettrificazione diretta.",
-    MARGINALE: "**Da verificare** - le temperature in gioco sono aggredibili anche "
-               "per via elettrica: l'idrogeno va giustificato caso per caso.",
-    ELETTRIFICA: "**Non prioritario** - il fabbisogno termico è a bassa temperatura, "
-                 "dove pompe di calore e resistenze sono nettamente più efficienti.",
+    FEEDSTOCK: tr("**Idoneo** - l'idrogeno entra nella reazione chimica: nessuna "
+               "alternativa elettrica è possibile."),
+    ALTA_TEMP: tr("**Idoneo** - il calore richiesto supera i limiti pratici "
+               "dell'elettrificazione diretta."),
+    MARGINALE: tr("**Da verificare** - le temperature in gioco sono aggredibili anche "
+               "per via elettrica: l'idrogeno va giustificato caso per caso."),
+    ELETTRIFICA: tr("**Non prioritario** - il fabbisogno termico è a bassa temperatura, "
+                 "dove pompe di calore e resistenze sono nettamente più efficienti."),
 }
 
 # (prefisso, settore, processo, temperatura, categoria, peso, giorni di esercizio)
 ATECO = [
     # --- Siderurgia e metallurgia
-    ("24.10", "Siderurgia primaria",
-     "riduzione del minerale di ferro; l'idrogeno sostituisce il carbone come agente "
-     "riducente nel processo DRI",
+    ("24.10", tr("Siderurgia primaria"),
+     tr("riduzione del minerale di ferro; l'idrogeno sostituisce il carbone come agente "
+     "riducente nel processo DRI"),
      "1.100-1.500 °C", FEEDSTOCK, 150.0, 350),
-    ("24.20", "Tubi e profilati in acciaio",
-     "riscaldo dei semilavorati e trattamenti termici in forno",
+    ("24.20", tr("Tubi e profilati in acciaio"),
+     tr("riscaldo dei semilavorati e trattamenti termici in forno"),
      "900-1.250 °C", ALTA_TEMP, 4.0, 330),
-    ("24.3", "Prima trasformazione dell'acciaio",
-     "ricottura e zincatura a caldo, con forni a fiamma diretta",
+    ("24.3", tr("Prima trasformazione dell'acciaio"),
+     tr("ricottura e zincatura a caldo, con forni a fiamma diretta"),
      "700-1.100 °C", ALTA_TEMP, 3.0, 330),
-    ("24.42", "Produzione di alluminio",
-     "fusione e mantenimento del bagno metallico",
+    ("24.42", tr("Produzione di alluminio"),
+     tr("fusione e mantenimento del bagno metallico"),
      "700-960 °C", ALTA_TEMP, 4.0, 340),
-    ("24.4", "Metallurgia dei metalli non ferrosi",
-     "fusione e affinazione di rame, piombo, zinco e leghe",
+    ("24.4", tr("Metallurgia dei metalli non ferrosi"),
+     tr("fusione e affinazione di rame, piombo, zinco e leghe"),
      "700-1.200 °C", ALTA_TEMP, 4.0, 340),
     ("24.5", "Fonderie",
-     "fusione di ghisa, acciaio o leghe leggere in forno",
+     tr("fusione di ghisa, acciaio o leghe leggere in forno"),
      "700-1.500 °C", ALTA_TEMP, 4.0, 300),
 
     # --- Chimica e raffinazione
-    ("19.20", "Raffinazione del petrolio",
-     "idrotrattamento e desolforazione, dove l'idrogeno è reagente di processo",
+    ("19.20", tr("Raffinazione del petrolio"),
+     tr("idrotrattamento e desolforazione, dove l'idrogeno è reagente di processo"),
      "300-400 °C", FEEDSTOCK, 100.0, 350),
-    ("20.11", "Gas industriali",
-     "produzione e liquefazione di gas tecnici, fra cui l'idrogeno stesso",
+    ("20.11", tr("Gas industriali"),
+     tr("produzione e liquefazione di gas tecnici, fra cui l'idrogeno stesso"),
      "processo", FEEDSTOCK, 60.0, 350),
-    ("20.15", "Fertilizzanti e composti azotati",
-     "sintesi dell'ammoniaca: l'idrogeno è il reagente principale del processo "
-     "Haber-Bosch",
+    ("20.15", tr("Fertilizzanti e composti azotati"),
+     tr("sintesi dell'ammoniaca: l'idrogeno è il reagente principale del processo "
+     "Haber-Bosch"),
      "400-500 °C", FEEDSTOCK, 100.0, 350),
-    ("20.14", "Chimica organica di base",
-     "sintesi di metanolo e intermedi organici a partire da gas di sintesi",
+    ("20.14", tr("Chimica organica di base"),
+     tr("sintesi di metanolo e intermedi organici a partire da gas di sintesi"),
      "200-400 °C", FEEDSTOCK, 80.0, 350),
-    ("20.1", "Chimica di base",
-     "processi di sintesi che impiegano idrogeno come reagente o come vettore termico",
+    ("20.1", tr("Chimica di base"),
+     tr("processi di sintesi che impiegano idrogeno come reagente o come vettore termico"),
      "200-500 °C", FEEDSTOCK, 50.0, 350),
-    ("20.5", "Altri prodotti chimici",
-     "idrogenazione di oli e grassi e sintesi di specialità chimiche",
+    ("20.5", tr("Altri prodotti chimici"),
+     tr("idrogenazione di oli e grassi e sintesi di specialità chimiche"),
      "150-250 °C", MARGINALE, 6.0, 330),
     ("21.", "Farmaceutica",
-     "idrogenazione catalitica nella sintesi di principi attivi",
+     tr("idrogenazione catalitica nella sintesi di principi attivi"),
      "100-250 °C", MARGINALE, 4.0, 330),
 
     # --- Minerali non metalliferi
-    ("23.11", "Vetro piano",
-     "forno fusorio a bacino in esercizio continuo",
+    ("23.11", tr("Vetro piano"),
+     tr("forno fusorio a bacino in esercizio continuo"),
      "1.500-1.600 °C", ALTA_TEMP, 5.0, 350),
-    ("23.13", "Vetro cavo",
-     "fusione della miscela vetrificabile e condizionamento del vetro fuso",
+    ("23.13", tr("Vetro cavo"),
+     tr("fusione della miscela vetrificabile e condizionamento del vetro fuso"),
      "1.400-1.550 °C", ALTA_TEMP, 5.0, 350),
-    ("23.1", "Industria del vetro",
-     "fusione in forno con fiamma diretta sul bagno di vetro",
+    ("23.1", tr("Industria del vetro"),
+     tr("fusione in forno con fiamma diretta sul bagno di vetro"),
      "1.400-1.600 °C", ALTA_TEMP, 5.0, 350),
-    ("23.20", "Materiali refrattari",
-     "cottura di prodotti refrattari in forno a tunnel",
+    ("23.20", tr("Materiali refrattari"),
+     tr("cottura di prodotti refrattari in forno a tunnel"),
      "1.300-1.700 °C", ALTA_TEMP, 3.0, 340),
-    ("23.3", "Laterizi e materiali per l'edilizia",
-     "essiccazione e cottura di laterizi in forno continuo",
+    ("23.3", tr("Laterizi e materiali per l'edilizia"),
+     tr("essiccazione e cottura di laterizi in forno continuo"),
      "900-1.100 °C", ALTA_TEMP, 3.0, 330),
     ("23.4", "Ceramica e porcellana",
-     "cottura di prodotti ceramici e smaltatura",
+     tr("cottura di prodotti ceramici e smaltatura"),
      "1.000-1.250 °C", ALTA_TEMP, 3.0, 330),
     ("23.51", "Cemento",
-     "calcinazione del clinker in forno rotativo; resta la quota di CO2 di processo, "
-     "che l'idrogeno non elimina",
+     tr("calcinazione del clinker in forno rotativo; resta la quota di CO2 di processo, "
+     "che l'idrogeno non elimina"),
      "1.400-1.500 °C", ALTA_TEMP, 3.0, 340),
     ("23.52", "Calce e gesso",
-     "calcinazione del carbonato di calcio in forno verticale o rotativo",
+     tr("calcinazione del carbonato di calcio in forno verticale o rotativo"),
      "900-1.100 °C", ALTA_TEMP, 3.0, 340),
 
     # --- Carta, legno, tessile, alimentare
     ("17.1", "Pasta-carta e cartiere",
-     "produzione di vapore di processo e essiccazione del foglio",
+     tr("produzione di vapore di processo e essiccazione del foglio"),
      "150-250 °C", MARGINALE, 4.0, 340),
-    ("17.2", "Articoli di carta e cartone",
-     "essiccazione e trasformazione, con calore a media temperatura",
+    ("17.2", tr("Articoli di carta e cartone"),
+     tr("essiccazione e trasformazione, con calore a media temperatura"),
      "100-200 °C", ELETTRIFICA, 1.0, 300),
-    ("13.", "Industria tessile",
-     "tintura, finissaggio e essiccazione con vapore",
+    ("13.", tr("Industria tessile"),
+     tr("tintura, finissaggio e essiccazione con vapore"),
      "100-200 °C", ELETTRIFICA, 1.0, 300),
-    ("16.", "Industria del legno",
-     "essiccazione del legname in cella",
+    ("16.", tr("Industria del legno"),
+     tr("essiccazione del legname in cella"),
      "60-120 °C", ELETTRIFICA, 0.6, 250),
-    ("10.", "Industria alimentare",
-     "cottura, pastorizzazione ed essiccazione",
+    ("10.", tr("Industria alimentare"),
+     tr("cottura, pastorizzazione ed essiccazione"),
      "80-180 °C", ELETTRIFICA, 0.8, 300),
-    ("11.", "Industria delle bevande",
-     "processi di cottura e sterilizzazione",
+    ("11.", tr("Industria delle bevande"),
+     tr("processi di cottura e sterilizzazione"),
      "80-150 °C", ELETTRIFICA, 0.8, 300),
 
     # --- Meccanica e trasformazione
-    ("25.6", "Trattamento e rivestimento dei metalli",
-     "trattamenti termici in atmosfera controllata, dove l'idrogeno è già impiegato "
-     "come gas di processo",
+    ("25.6", tr("Trattamento e rivestimento dei metalli"),
+     tr("trattamenti termici in atmosfera controllata, dove l'idrogeno è già impiegato "
+     "come gas di processo"),
      "700-1.100 °C", FEEDSTOCK, 8.0, 330),
-    ("25.", "Prodotti in metallo",
-     "lavorazioni meccaniche con fabbisogno termico limitato",
+    ("25.", tr("Prodotti in metallo"),
+     tr("lavorazioni meccaniche con fabbisogno termico limitato"),
      "variabile", MARGINALE, 1.5, 250),
-    ("28.", "Fabbricazione di macchinari",
+    ("28.", tr("Fabbricazione di macchinari"),
      "assemblaggio e lavorazioni a freddo",
      "ambiente", ELETTRIFICA, 0.5, 250),
-    ("22.", "Gomma e materie plastiche",
-     "estrusione e stampaggio con riscaldamento elettrico prevalente",
+    ("22.", tr("Gomma e materie plastiche"),
+     tr("estrusione e stampaggio con riscaldamento elettrico prevalente"),
      "150-300 °C", ELETTRIFICA, 0.8, 300),
 
     # --- Servizi e logistica
-    ("49.4", "Trasporto merci su strada",
-     "trazione di mezzi pesanti su lunga percorrenza",
+    ("49.4", tr("Trasporto merci su strada"),
+     tr("trazione di mezzi pesanti su lunga percorrenza"),
      "n.a.", ALTA_TEMP, 5.0, 300),
     ("52.", "Magazzinaggio e logistica",
-     "movimentazione con carrelli elevatori a ciclo continuo",
+     tr("movimentazione con carrelli elevatori a ciclo continuo"),
      "n.a.", MARGINALE, 1.5, 300),
-    ("35.", "Fornitura di energia",
-     "generazione elettrica di bilanciamento e accumulo stagionale",
+    ("35.", tr("Fornitura di energia"),
+     tr("generazione elettrica di bilanciamento e accumulo stagionale"),
      "n.a.", MARGINALE, 2.0, 340),
-    ("38.", "Trattamento dei rifiuti",
-     "termovalorizzazione e trattamento con recupero energetico",
+    ("38.", tr("Trattamento dei rifiuti"),
+     tr("termovalorizzazione e trattamento con recupero energetico"),
      "800-1.100 °C", MARGINALE, 2.0, 340),
 ]
 
@@ -264,7 +266,7 @@ def descrizione(codice) -> str:
     """Frase pronta da mettere in tabella."""
     trovato = cerca(codice)
     if not trovato:
-        return "Processo non classificato: verificare il codice ATECO."
+        return tr("Processo non classificato: verificare il codice ATECO.")
     settore, processo, temperatura = trovato[0], trovato[1], trovato[2]
     if temperatura in ("n.a.", "processo", "ambiente", "variabile"):
         return f"{settore}: {processo}."

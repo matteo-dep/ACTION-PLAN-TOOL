@@ -436,12 +436,16 @@ if st.button(TT("generale_genera"), use_container_width=True):
         st.session_state["gen_docx"] = D.genera_docx(generale)
 if "gen_pdf" in st.session_state:
     g1, g2 = st.columns(2)
+    # Il nome del file segue la lingua: i due documenti finiscono nella stessa
+    # cartella del Comune e devono restare distinguibili.
+    nome_gen = ("H2READY_Splosni_del" if LANG_CONTENUTI == "sl"
+                else "H2READY_Parte_generale")
     g1.download_button(TT("scarica_pdf"), data=st.session_state["gen_pdf"],
-                       file_name="H2READY_Parte_generale.pdf",
+                       file_name=f"{nome_gen}.pdf",
                        mime="application/pdf", use_container_width=True,
                        key="dl_gen_pdf")
     g2.download_button(TT("scarica_word"), data=st.session_state["gen_docx"],
-                       file_name="H2READY_Parte_generale.docx",
+                       file_name=f"{nome_gen}.docx",
                        use_container_width=True, key="dl_gen_docx",
                        mime="application/vnd.openxmlformats-officedocument."
                             "wordprocessingml.document")

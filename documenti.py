@@ -19,6 +19,9 @@ from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 
+import lingue
+from lingue import tr
+
 LOGO = "logo_h2ready.png"
 FONT_DIR = "fonts"
 BLU = (0, 51, 153)
@@ -158,7 +161,7 @@ def _scrivi_indice(pdf, voci, offset):
     stesso occupa, da sommare ai numeri raccolti nella prima passata."""
     pdf.font("B", 17)
     pdf.set_text_color(*BLU)
-    pdf.multi_cell(0, 11, pdf.txt("Indice"))
+    pdf.multi_cell(0, 11, pdf.txt(tr("Indice")))
     pdf.set_text_color(0, 0, 0)
     pdf.ln(6)
 
@@ -218,6 +221,14 @@ def pulisci(testo) -> str:
             "\u00b7": "-", "\u2192": "->", "\u2264": "<=", "\u2265": ">="}
     for a, b in sost.items():
         testo = testo.replace(a, b)
+    # Lettere dell'Europa centrale: compaiono nei nomi propri sloveni e croati
+    # anche dentro un documento italiano (Ajdovscina, Crnice, Savogna d'Isonzo).
+    # Senza font Unicode non sono stampabili: la traslitterazione le rende
+    # leggibili, il punto interrogativo no.
+    for a, b in {"\u0160": "S", "\u0161": "s", "\u010c": "C", "\u010d": "c",
+                 "\u017d": "Z", "\u017e": "z", "\u0106": "C", "\u0107": "c",
+                 "\u0110": "D", "\u0111": "d"}.items():
+        testo = testo.replace(a, b)
     # emoji e simboli fuori dal latin-1: meglio toglierli che stampare "?"
     testo = re.sub(
         "[\U0001F000-\U0001FAFF\u2190-\u21FF\u2300-\u27BF\uFE0F\u2B00-\u2BFF]",
@@ -237,17 +248,55 @@ class H2ReadyPDF(FPDF):
         self.italico = True
         self._carica_font()
 
+    def _cartelle_font(self):
+        """Dove cercare DejaVu, in ordine di precedenza.
+
+        La cartella `fonts` del repository viene per prima, così un font
+        diverso si impone semplicemente copiandocelo dentro. Subito dopo
+        viene la cartella dei font di matplotlib, che è già una dipendenza
+        del Toolkit e che distribuisce DejaVu in tutte e tre le varianti:
+        questo evita di versionare due megabyte di binari e garantisce che
+        il font Unicode ci sia anche sul cloud. Le ultime due voci sono i
+        percorsi di sistema delle distribuzioni Debian e Red Hat.
+
+        Senza font Unicode il PDF ripiega su Arial, che è codificato in
+        latin-1: l'italiano esce corretto, ma i caratteri sloveni š, č, ž
+        verrebbero stampati come punti interrogativi.
+        """
+        cartelle = [FONT_DIR]
+        try:
+            import matplotlib
+            cartelle.append(os.path.join(os.path.dirname(matplotlib.__file__),
+                                         "mpl-data", "fonts", "ttf"))
+        except Exception:
+            pass
+        cartelle += ["/usr/share/fonts/truetype/dejavu",
+                     "/usr/share/fonts/dejavu"]
+        return cartelle
+
     def _carica_font(self):
-        reg = os.path.join(FONT_DIR, "DejaVuSans.ttf")
-        bol = os.path.join(FONT_DIR, "DejaVuSans-Bold.ttf")
-        ita = os.path.join(FONT_DIR, "DejaVuSans-Oblique.ttf")
-        if os.path.exists(reg) and os.path.exists(bol):
+        """Carica DejaVu solo per le lingue che ne hanno bisogno.
+
+        L'italiano resta su Arial: e' interamente rappresentabile in latin-1
+        e DejaVu, piu' largo, allungherebbe il piano del Comune di quattro
+        pagine senza aggiungere nulla. Per lo sloveno il font Unicode non e'
+        una preferenza tipografica ma una condizione di leggibilita'.
+        """
+        if lingue.LINGUA == "it":
+            return
+        for cartella in self._cartelle_font():
+            reg = os.path.join(cartella, "DejaVuSans.ttf")
+            bol = os.path.join(cartella, "DejaVuSans-Bold.ttf")
+            ita = os.path.join(cartella, "DejaVuSans-Oblique.ttf")
+            if not (os.path.exists(reg) and os.path.exists(bol)):
+                continue
             self.add_font("DejaVu", "", reg)
             self.add_font("DejaVu", "B", bol)
             self.italico = os.path.exists(ita)
             if self.italico:
                 self.add_font("DejaVu", "I", ita)
             self.unicode = True
+            return
 
     @property
     def famiglia(self):
@@ -270,7 +319,7 @@ class H2ReadyPDF(FPDF):
         self.font("B", 8)
         self.set_text_color(*GRIGIO)
         self.set_xy(45, 10)
-        self.cell(0, 5, self.txt("H2READY - Interreg VI-A Italia-Slovenia"),
+        self.cell(0, 5, self.txt(tr("H2READY - Interreg VI-A Italia-Slovenia")),
                   new_x="LMARGIN", new_y="NEXT")
         self.set_draw_color(*BLU)
         self.line(20, 18, 190, 18)
@@ -283,7 +332,7 @@ class H2ReadyPDF(FPDF):
         self.set_y(-15)
         self.font("I", 8)
         self.set_text_color(*GRIGIO)
-        self.cell(0, 10, self.txt(f"Pagina {self.page_no()}  |  Action Plan H2READY"),
+        self.cell(0, 10, self.txt(f"{tr('Pagina')} {self.page_no()}  |  Action Plan H2READY"),
                   align="C")
 
 
@@ -555,7 +604,7 @@ def _pdf_copertina(pdf, comune, livello, profilo):
     if os.path.exists(LOGO):
         pdf.image(LOGO, x=75, y=32, w=60)
     pdf.set_y(105); pdf.font("", 16); pdf.set_text_color(*GRIGIO)
-    pdf.cell(0, 10, pdf.txt("ACTION PLAN"), align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 10, pdf.txt(tr("ACTION PLAN")), align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.font("B", 38); pdf.set_text_color(*BLU)
     pdf.cell(0, 20, pdf.txt("H2READY"), align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.ln(18); pdf.font("B", 24); pdf.set_text_color(20, 20, 20)
@@ -563,19 +612,19 @@ def _pdf_copertina(pdf, comune, livello, profilo):
     # la riga di livello e profilo, che per quel documento non esistono.
     generale = not livello and not profilo
     pdf.multi_cell(0, 13, pdf.txt(comune.upper() if generale
-                                  else f"COMUNE DI {comune.upper()}"), align="C")
+                                  else f"{tr('COMUNE DI')} {comune.upper()}"), align="C")
     pdf.ln(6); pdf.font("", 12); pdf.set_text_color(*GRIGIO)
     if not generale:
         pdf.cell(0, 7,
-                 pdf.txt(f"Livello di maturità: {livello}   |   Profilo strategico: {profilo}"),
+                 pdf.txt(f"{tr('Livello di maturità')}: {livello}   |   {tr('Profilo strategico')}: {profilo}"),
                  align="C", new_x="LMARGIN", new_y="NEXT")
-    pdf.cell(0, 7, pdf.txt(f"Documento generato il {date.today().strftime('%d/%m/%Y')}"),
+    pdf.cell(0, 7, pdf.txt(tr("Documento generato il {a0}").format(a0=date.today().strftime("%d/%m/%Y"))),
              align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_y(262); pdf.set_text_color(255, 255, 255); pdf.font("B", 11)
-    pdf.cell(0, 6, pdf.txt("Documento strategico di transizione energetica"),
+    pdf.cell(0, 6, pdf.txt(tr("Documento strategico di transizione energetica")),
              align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.font("", 10)
-    pdf.cell(0, 6, pdf.txt("Progetto cofinanziato dall'Unione Europea - Interreg VI-A Italia-Slovenia"),
+    pdf.cell(0, 6, pdf.txt(tr("Progetto cofinanziato dall'Unione Europea - Interreg VI-A Italia-Slovenia")),
              align="C", new_x="LMARGIN", new_y="NEXT")
     pdf.set_text_color(0, 0, 0)
     pdf.pagina_piena = False
@@ -782,20 +831,20 @@ def _docx_copertina(doc, comune, livello, profilo):
         return p
 
     doc.add_paragraph()
-    centrato("ACTION PLAN", 16, False, GRIGIO)
+    centrato(tr("ACTION PLAN"), 16, False, GRIGIO)
     centrato("H2READY", 34, True, BLU)
     doc.add_paragraph()
     generale = not livello and not profilo
-    centrato(comune.upper() if generale else f"COMUNE DI {comune.upper()}", 22)
+    centrato(comune.upper() if generale else f"{tr('COMUNE DI')} {comune.upper()}", 22)
     doc.add_paragraph()
     if not generale:
-        centrato(f"Livello di maturità: {livello}   |   Profilo strategico: {profilo}",
+        centrato(f"{tr('Livello di maturità')}: {livello}   |   {tr('Profilo strategico')}: {profilo}",
                  11, False, GRIGIO)
-    centrato(f"Documento generato il {date.today().strftime('%d/%m/%Y')}", 11, False, GRIGIO)
+    centrato(tr("Documento generato il {a0}").format(a0=date.today().strftime("%d/%m/%Y")), 11, False, GRIGIO)
     for _ in range(4):
         doc.add_paragraph()
-    centrato("Documento strategico di transizione energetica", 11, True, BLU)
-    centrato("Progetto cofinanziato dall'Unione Europea - Interreg VI-A Italia-Slovenia",
+    centrato(tr("Documento strategico di transizione energetica"), 11, True, BLU)
+    centrato(tr("Progetto cofinanziato dall'Unione Europea - Interreg VI-A Italia-Slovenia"),
              10, False, GRIGIO)
     doc.add_page_break()
 
@@ -843,13 +892,13 @@ def genera_docx(c: dict) -> bytes:
     sezione.right_margin = Cm(2.5)
 
     intestazione = sezione.header.paragraphs[0]
-    intestazione.text = "H2READY - Interreg VI-A Italia-Slovenia"
+    intestazione.text = tr("H2READY - Interreg VI-A Italia-Slovenia")
     intestazione.runs[0].font.size = Pt(8)
     intestazione.runs[0].font.color.rgb = RGBColor(*GRIGIO)
 
     pie = sezione.footer.paragraphs[0]
     pie.alignment = WD_ALIGN_PARAGRAPH.CENTER
-    run = pie.add_run("Pagina ")
+    run = pie.add_run(tr("Pagina") + " ")
     run.font.size = Pt(8)
     run.font.color.rgb = RGBColor(*GRIGIO)
     _campo(pie, "PAGE")

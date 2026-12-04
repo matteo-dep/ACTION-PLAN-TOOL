@@ -1,0 +1,3 @@
+IZID: **Strateški profil A - Središče porabe**
+
+Profil, opredeljen za občinsko območje, zaznamuje pretežna usmerjenost v povpraševanje, kar kaže na okolje, kjer potrebe po vodiku poganjajo obstoječi industrijski obrati ali panoge težkega prometa. Uvrstitev v ta profil pomeni razvoj poti A, to je natančne analize, namenjene ovrednotenju toplotne energije in surovine, potrebnih za tako imenovane panoge Hard-to-Abate. Slediti tej poti pomeni predvsem popisati lokalne proizvodne procese, ki jih ni mogoče elektrificirati, in opredeliti količine vodika, potrebne za ohranjanje konkurenčnosti podjetij v okviru novih mehanizmov obdavčitve ogljika. Cilj je občino preobraziti v privlačno središče za dobavo zelene molekule in zagotoviti neprekinjeno delovanje proizvodnega tkiva.

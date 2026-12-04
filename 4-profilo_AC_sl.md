@@ -1,0 +1,3 @@
+IZID: **Strateški profil AC - Multimodalno območje**
+
+Opredelitev profila AC kaže na območje, kjer se izrazito industrijsko povpraševanje umešča v logistično vozlišče strateškega pomena. Taka sestava terja aktivacijo poti A in C, pri čemer je pozornost usmerjena v to, kako lahko tranzitna logistika stabilno napaja porabo lokalnega industrijskega tkiva. Slediti tema potema pomeni preučiti možnost prestrezanja tranzitnih tokov vodika za pokrivanje potreb panog Hard-to-Abate in s tem zmanjšati odvisnost od osamljenih lokalnih proizvodnih naprav. Strategija cilja na vzpostavitev multimodalnega industrijskega središča, kjer razpoložljivost molekule, ki jo zagotavlja velika prometna infrastruktura, postane dejavnik konkurenčnosti in privlačnosti za nove proizvodne obrate.

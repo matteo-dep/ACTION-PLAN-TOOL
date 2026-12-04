@@ -1,0 +1,3 @@
+IZID: **Strateški profil AB - Povezana dolina H2**
+
+Profil AB oriše zaokroženo lokalno okolje, kjer znatno industrijsko povpraševanje sovpada z visokim potencialom proizvodnje energije. Ta sestava pomeni povezan razvoj poti A in B, usmerjen v vzpostavitev prave »vodikove doline« na kratkih razdaljah. Slediti tej dvojni usmeritvi pomeni hkrati delati na razogljičenju lokalne porabe in na proizvodni samozadostnosti, s čimer se zmanjša potreba po infrastrukturi za prevoz na dolge razdalje in znižajo logistični stroški. Strategija cilja na uravnoteženo energetsko bilanco, ki ustvarja neposredne sinergije med proizvajalci obnovljive energije in energetsko intenzivnimi podjetji na območju ter kar najbolj poveča termodinamično učinkovitost sistema.

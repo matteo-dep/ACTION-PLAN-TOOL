@@ -1,0 +1,7 @@
+# Izid 1: Raven zrelosti
+
+STANJE: RAVEN 3 - NAPREDNA
+
+Ugotovljena visoka raven institucionalne zrelosti omogoča pripravo akcijskega načrta največje zahtevnosti in natančnosti, ki je po vsebini primerljiv z naprednejšo tehnično-ekonomsko študijo izvedljivosti. Dokument obravnava celovite in medsebojno povezane profile območja, kjer so tehnične spremenljivke proizvodnje in logistike dopolnjene s podrobnimi ekonomsko-finančnimi projekcijami. V tej fazi načrtovanje preseže zgolj strateško razsežnost in postane izvedbeno ter operativno, saj opredeli konkretne smeri ukrepanja na tehnični ravni, vključno s presojo zmogljivosti skladiščenja, obvladovanjem energetskih obremenitev in stabilnostjo dobav za velike industrijske odjemalce.
+
+Globina analiz je umerjena tako, da občini omogoča neposreden pristop k projektnemu financiranju in k evropskim virom v neposrednem upravljanju ter zagotavlja trdnost, potrebno za prijavo na zahtevne razpise, kot sta Sklad za inovacije ali dražbe Evropske vodikove banke, ki terjata že opredeljen projekt in sklenjeno industrijsko partnerstvo. Akcijski načrt določi časovnico za izvedbo infrastrukture in vodikovih območij ter obravnava določila o odkupu (off-take) in najprimernejše modele javno-zasebnega partnerstva. Pri tej ravni zrelosti občina nastopa kot vodilni partner lokalnih vodikovih ekosistemov, sposobna voditi pogajalsko fazo z velikimi energetskimi akterji in zagotoviti izvedbo projektov s sprejemljivim profilom tveganja in z visoko dodano vrednostjo za konkurenčnost območja.

@@ -1,0 +1,3 @@
+IZID: **Strateški profil B - Središče proizvodnje**
+
+Tehnična analiza je na območju ugotovila izrazito usmerjenost v proizvodnjo in opredelila profil, naravnan v ponudbo zelenega vodika, kar izhaja iz visokega potenciala obnovljivih virov energije oziroma iz površin, primernih za namestitev elektrolizerjev. Opredelitev tega profila sproži pot B, osredotočeno na ugotavljanje lokalne proizvodne zmogljivosti in na analizo stroškov pridobivanja (LCOH). Slediti tej poti pomeni presoditi tehnično izvedljivost proizvodne infrastrukture in njeno vključitev v elektroenergetsko omrežje, da bi občina postala neto izvoznica čiste energije. Strategija se osredotoča na ustvarjanje dodane vrednosti z izrabo lokalnih primarnih virov za oskrbo nacionalnih in čezmejnih trgov.

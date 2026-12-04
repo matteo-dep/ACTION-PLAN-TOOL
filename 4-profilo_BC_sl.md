@@ -1,0 +1,3 @@
+IZID: **Strateški profil BC - Vozlišče zelene mobilnosti**
+
+Profil BC zaznamuje območje z izrazito proizvodno zmogljivostjo, ki leži na ključnem mestu za logistično distribucijo. Ta identiteta pomeni povezavo poti B in C ter občino spreminja v točko vnosa vodika v velika prometna omrežja ali v polnilno središče za koridorje na dolge razdalje. Slediti tema potema pomeni zasnovati proizvodne sisteme večjega obsega, ki niso omejeni na lokalno porabo, temveč lahko prek naprednih skladiščnih in logističnih zmogljivosti oskrbujejo širše trge. Strategija je usmerjena v vzpostavitev energetskega vozlišča, ki je sposobno uravnavati spremenljivo proizvodnjo iz obnovljivih virov s stalnim povpraševanjem čezmejnih logističnih tokov.

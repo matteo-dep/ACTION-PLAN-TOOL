@@ -1,0 +1,3 @@
+IZID: **Strateški profil C - Logistično središče**
+
+Občinsko območje se oblikuje kot strateško vozlišče vodikove logistike, saj leži ob prednostnih prometnih koridorjih ali v bližini ključne pretovorne infrastrukture. Dodelitev profila C terja razvoj poti C, namenjene uveljavitvi vloge občine kot točke tranzita, skladiščenja ali distribucije molekule na medobčinski ravni. Slediti tej poti pomeni analizirati povezave z omrežjem TEN-T in z mednarodnimi energetskimi hrbtenicami, kot je South H2 Corridor. Strategija je usmerjena v vzpostavitev polnilnih postaj za težki promet ali skladiščnih središč, ki lahko zagotovijo odpornost energetskega omrežja, in umešča območje kot nepogrešljiv element pretočnosti čezmejnega trga.

@@ -1,0 +1,5 @@
+# Analiza institucionalne zrelosti in strateške vizije
+
+Ugotavljanje stopnje institucionalne zrelosti je analitični temelj, na katerem sloni celotna zasnova akcijskega načrta. Presoja je večrazsežnostna in meri sposobnost občine, da obvlada tehnične, normativne in finančne spremenljivke, značilne za vodikovo verigo. Na podlagi točkovanja iz modula za samoocenjevanje orodje prilagodi globino analiz in zahtevnost predlaganih ukrepov ter tako zagotovi, da je strategija dosledno sorazmerna z dejanskimi upravnimi viri in sposobnostjo območja za uvajanje tehnologij.
+
+V razdelkih, ki sledijo, gostota podatkov in narava predlaganih ukrepov odražata položaj občine na lestvici naraščajoče usposobljenosti. Tak pristop preprečuje nevarnost, da bi nastali pretirano ambiciozni načrti brez izvedbene podlage ali, nasprotno, premalo poglobljene analize za okolja, ki so za naložbo že pripravljena. Začrtana pot se tako začne s fazo umestitve in popisa, ki je nujna za oblikovanje lokalne vodikove kulture, in se nadaljuje do naprednih tehnično-ekonomskih modelov ter naložbenih profilov, pripravljenih za usklajevanje z industrijskimi partnerji in finančnimi institucijami.
