@@ -1476,4 +1476,117 @@ TESTI = {
         "| Postavka | Izid |",
     "| Indicatore | Valore |":
         "| Kazalnik | Vrednost |",
+    "# In sintesi":
+        "# Povzetek",
+    "## I numeri":
+        "## Številke",
+    "Nucleare":
+        "Jedrska energija",
+    "Carbone / lignite":
+        "Premog / lignit",
+    "Gas naturale, GNL, GPL":
+        "Zemeljski plin, UZP, UNP",
+    "Petrolio (benzina, gasolio)":
+        "Nafta (bencin, dizel)",
+    "Rifiuti":
+        "Odpadki",
+    "Altro":
+        "Drugo",
+    "Biocombustibili":
+        "Biogoriva",
+    "Idroelettrico":
+        "Hidroenergija",
+    "Eolico":
+        "Vetrna energija",
+    "Solare fotovoltaico":
+        "Sončna fotovoltaika",
+    "Biomasse legnose":
+        "Lesna biomasa",
+    "Teleriscaldamento":
+        "Daljinsko ogrevanje",
+    "Energia elettrica":
+        "Električna energija",
+    "Perdite di conversione":
+        "Izgube pri pretvorbi",
+    "Edifici comunali":
+        "Občinske stavbe",
+    "Illuminazione pubblica":
+        "Javna razsvetljava",
+    "Residenziale":
+        "Stanovanjski sektor",
+    "Terziario":
+        "Storitvene dejavnosti",
+    "Industria":
+        "Industrija",
+    "Agricoltura":
+        "Kmetijstvo",
+    "Trasporto privato e commerciale":
+        "Zasebni in gospodarski promet",
+    "Parco auto comunale":
+        "Občinski vozni park",
+    "Trasporto pubblico":
+        "Javni prevoz",
+    "Bilancio energetico di {a0} ({a1}/anno)":
+        "Energetska bilanca občine {a0} ({a1}/leto)",
+    "La soluzione più conveniente coincide con quella a minori emissioni: non vi è alcun conflitto fra sostenibilità economica e obiettivo ambientale, e la decisione non richiede compromessi.":
+        "Gospodarsko najugodnejša rešitev sovpada s tisto z najmanjšimi izpusti: med ekonomsko vzdržnostjo in okoljskim ciljem ni nasprotja, odločitev pa ne terja kompromisov.",
+    "La presenza di {a0} MW di fonti programmabili — idroelettrico, biomasse, recupero energetico — è una risorsa che il fotovoltaico da solo non offre: producono anche di notte e in inverno, quindi alzano le ore di funzionamento dell'elettrolizzatore e abbassano il costo dell'idrogeno. Vanno considerate nella simulazione del percorso B, caricandone il profilo orario reale.":
+        "Razpoložljivih {a0} MW vodljivih virov — hidroenergija, biomasa, energetska izraba — je vir, ki ga sončna elektrarna sama ne ponuja: proizvajajo tudi ponoči in pozimi, zato zvišujejo število obratovalnih ur elektrolizerja in znižujejo strošek vodika. Upoštevati jih je treba v simulaciji poti B, tako da se vnese njihov dejanski urni profil.",
+    "Il costo, intorno a Euro {a0} al chilogrammo, si colloca nella fascia intermedia. Il progetto regge se assistito da un contributo in conto capitale che riduca il peso dell'ammortamento, oppure se l'idrogeno viene venduto a utilizzatori che ne hanno un obbligo normativo e per i quali l'alternativa è una sanzione, non un combustibile più economico.":
+        "Strošek okrog {a0} EUR na kilogram se uvršča v srednji pas. Projekt vzdrži, če ga podpre nepovratno sredstvo za naložbo, ki zmanjša breme amortizacije, ali če se vodik prodaja odjemalcem, ki imajo zakonsko obveznost in za katere je alternativa kazen in ne cenejše gorivo.",
+    "L'impianto richiede {a0} ettari a terra, più di quanti ne risultino disponibili dal questionario 2.5. La configurazione non è realizzabile così com'è: va ridotta la quota a terra a favore delle coperture, oppure esteso il perimetro oltre i confini comunali.":
+        "Naprava terja {a0} hektarjev na tleh, več, kot jih je na voljo po vprašalniku 2.5. Zasnova v tej obliki ni izvedljiva: zmanjšati je treba delež na tleh v korist streh ali razširiti obseg čez občinske meje.",
+    "la presenza di hub merci entro cinque chilometri rende la domanda concentrata e contrattualizzabile":
+        "navzočnost blagovnih vozlišč v krogu petih kilometrov naredi povpraševanje zgoščeno in pogodbeno vezljivo",
+    "Capacità tecnica e capacità amministrativa sono allineate: il territorio e l'ente procedono allo stesso passo, che è la condizione in cui i progetti arrivano in fondo.":
+        "Tehnična in upravna zmogljivost sta usklajeni: območje in uprava napredujeta enako hitro, kar je pogoj, pri katerem projekti pridejo do konca.",
+    "È un valore **competitivo**: a queste condizioni un operatore di trasporto non paga la conversione più di quanto pagherebbe il diesel, e la scelta smette di dipendere dagli incentivi.":
+        "To je **konkurenčna** vrednost: pri teh pogojih prevoznik za predelavo ne plača več, kot bi plačal za dizelsko gorivo, in izbira preneha biti odvisna od spodbud.",
+    "## Il bilancio energetico":
+        "## Energetska bilanca",
+    "| Il bilancio in quattro numeri | |":
+        "| Bilanca v štirih številkah | |",
+    "Consumo finale totale":
+        "Skupna končna poraba",
+    "di cui elettrico":
+        "od tega električna",
+    "Autoproduzione locale":
+        "Lastna lokalna proizvodnja",
+    "| Energia primaria per la quota prelevata dalla rete | {a0} {a1}/anno |":
+        "| Primarna energija za delež, prevzet iz omrežja | {a0} {a1}/leto |",
+    "> Il diagramma è costruito con il mix elettrico nazionale {a0} e un fattore di energia primaria pari a {a1}. I consumi sono quelli dichiarati dal Comune.":
+        "> Diagram je izdelan z {a0} nacionalnim mešanim virom elektrike in s faktorjem primarne energije {a1}. Poraba je tista, ki jo je sporočila občina.",
+    "sloveno":
+        "slovenskim",
+    "**L'elettricità è {a0} dei consumi finali.** Tutto il resto sono molecole: gas e gasolio per il riscaldamento, benzina e gasolio nei trasporti, legna nel residenziale. È la proporzione da cui parte qualunque ragionamento sulla decarbonizzazione, perché dice quanto lavoro resta da fare fuori dalla presa di corrente.":
+        "**Elektrika pomeni {a0} končne porabe.** Vse drugo so molekule: plin in kurilno olje za ogrevanje, bencin in dizelsko gorivo v prometu, les v stanovanjskem sektorju. To je razmerje, iz katerega izhaja vsako razmišljanje o razogljičenju, saj pove, koliko dela ostane zunaj električne vtičnice.",
+    "**Il settore più pesante è il {a0}**, con {a1} {a2} all'anno, {a3} del totale. È lì che un intervento sposta qualcosa; altrove si ottengono risultati che non si vedono nel bilancio.":
+        "**Najtežji sektor je {a0}** z {a1} {a2} na leto, kar je {a3} celote. Tam ukrep nekaj premakne; drugje se dosežejo izidi, ki se v bilanci ne poznajo.",
+    "**Per {a0} {a1} elettrici consumati ne servono {a2} di energia primaria.** Il divario è la conversione in centrale e il trasporto: ogni kilowattora elettrico ne è già costato più di due a monte. È la ragione per cui l'efficienza vale più della sostituzione di una fonte con un'altra.":
+        "**Za {a0} {a1} porabljene elektrike jih je potrebnih {a2} primarne energije.** Razkorak sta pretvorba v elektrarni in prenos: vsaka kilovatna ura elektrike je zgoraj stala že več kot dve. To je razlog, zakaj učinkovitost zaleže več kot zamenjava enega vira z drugim.",
+    ", di cui {a0} MW programmabili, utilizzabili anche nelle ore senza sole":
+        ", od tega {a0} MW vodljivih, uporabnih tudi v urah brez sonca",
+    "distanza compatibile con un allacciamento futuro":
+        "razdalja, združljiva s prihodnjo priključitvijo",
+    "Depuratore come sito di produzione":
+        "Čistilna naprava kot lokacija proizvodnje",
+    "Il depuratore comunale può ospitare la produzione di idrogeno: è l'unico impianto di proprietà pubblica che metta a disposizione insieme acqua di processo, un utilizzo diretto dell'ossigeno prodotto dall'elettrolisi e un impiego per il calore di scarto. Fra le attività qui elencate è la più innovativa, e richiede uno studio di fattibilità dedicato prima di entrare in un programma di spesa.":
+        "Občinska čistilna naprava lahko gosti proizvodnjo vodika: je edina naprava v javni lasti, ki hkrati daje na voljo procesno vodo, neposredno rabo kisika iz elektrolize in izrabo odpadne toplote. Med tu navedenimi dejavnostmi je najbolj inovativna in pred uvrstitvijo v program izdatkov terja namensko študijo izvedljivosti.",
+    "È un valore nella media degli interventi su settori difficili da abbattere. Va confrontato con quanto costerebbe evitare la stessa CO2 con altre misure sul territorio: se l'efficienza energetica degli edifici o l'elettrificazione della mobilità leggera costano meno, quelle vanno fatte prima.":
+        "To je vrednost v povprečju ukrepov v panogah, ki jih je težko razogljičiti. Primerjati jo je treba s tem, koliko bi isti CO2 stalo preprečiti z drugimi ukrepi na območju: če energetska prenova stavb ali elektrifikacija lahke mobilnosti stane manj, je treba te izvesti prej.",
+    "### Il depuratore come sito di produzione":
+        "### Čistilna naprava kot lokacija proizvodnje",
+    "### Che cosa dice": "### Kaj pove",
+    "residenziale":
+        "stanovanjski sektor",
+    "terziario":
+        "storitvene dejavnosti",
+    "industria":
+        "industrija",
+    "agricoltura":
+        "kmetijstvo",
+    "Solare di {a0}":
+        "Sončna energija občine {a0}",
+    "**L'autoproduzione locale copre {a0} dei consumi elettrici.** È il punto di partenza per capire quanta rinnovabile nuova serve: per l'idrogeno, in più, la RED III riconosce solo gli impianti nuovi, quindi questa quota non entra nel conto.":
+        "**Lastna lokalna proizvodnja pokrije {a0} porabe elektrike.** To je izhodišče za oceno, koliko novih obnovljivih virov je potrebnih: pri vodiku direktiva RED III priznava le nove naprave, zato ta delež v izračun ne šteje.",
 }

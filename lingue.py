@@ -22,7 +22,7 @@ _DIZIONARIO = {}
 # nella barra laterale non cambierebbe quelle righe. Al cambio di lingua i
 # moduli registrati vengono quindi ricaricati. La ricerca passa da sys.modules e
 # non da un import diretto, altrimenti si creerebbe una dipendenza circolare.
-_DA_RICARICARE = ("ateco", "contenuti")
+_DA_RICARICARE = ("ateco", "sankey", "contenuti")
 
 
 def _ricarica():

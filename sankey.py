@@ -19,6 +19,8 @@ import unicodedata
 
 import pandas as pd
 
+from lingue import tr
+
 
 # =============================================================================
 # RICONOSCIMENTO DI RIGHE E COLONNE (IT / SL)
@@ -337,15 +339,22 @@ def flussi(tabella, paese="IT", pef=None):
 # =============================================================================
 
 def _etichetta(chiave, comune):
+    """L'etichetta di un nodo, nella lingua dei contenuti.
+
+    Le chiavi dei due dizionari restano quelle: sono identificatori, e
+    ORDINE_SETTORI ci costruisce sopra la selezione delle colonne. Si traduce
+    il valore, cioe' quello che finisce stampato sul diagramma.
+    """
     if chiave == "EL":
-        return "Energia elettrica"
+        return tr("Energia elettrica")
     if chiave == "LOSS":
-        return "Perdite di conversione"
+        return tr("Perdite di conversione")
     if chiave == "self_pv":
-        return f"Solare di {comune}"
+        return tr("Solare di {a0}").format(a0=comune)
     if chiave == "self_hydro":
-        return f"Idroelettrico di {comune}"
-    return ETICHETTE_FONTE.get(chiave) or ETICHETTE_SETTORE.get(chiave, chiave)
+        return tr("Idroelettrico di {a0}").format(a0=comune)
+    grezza = ETICHETTE_FONTE.get(chiave) or ETICHETTE_SETTORE.get(chiave, chiave)
+    return tr(grezza)
 
 
 def _nodi_e_altezze(collegamenti):
@@ -484,7 +493,7 @@ def disegna(collegamenti, comune, unita="MWh", larghezza=9.0, altezza=5.6):
             ax.text(x, cima[n] + 0.02, testo, ha="center", va="bottom",
                     fontsize=9.5, fontweight="bold")
 
-    ax.text(0.5, 1.045, f"Bilancio energetico di {comune} ({unita}/anno)",
+    ax.text(0.5, 1.045, tr("Bilancio energetico di {a0} ({a1}/anno)").format(a0=comune, a1=unita),
             ha="center", va="top", fontsize=12, fontweight="bold", color="#003399")
 
     buffer = io.BytesIO()

@@ -551,6 +551,8 @@ def percentuale(n: float) -> str:
     sopra, nella stessa pagina.
     """
     testo = decimale(n)
+    if lingue.LINGUA != "it":
+        return f"{testo}%"
     art = _forma_articolo(testo)
     return f"{art}{testo}%" if art == "l'" else f"{art} {testo}%"
 
@@ -558,6 +560,8 @@ def percentuale(n: float) -> str:
 def percentuale_a(n: float) -> str:
     """Forma con preposizione A: 'al 25%', 'allo 0%', 'all'80%'."""
     testo = decimale(n)
+    if lingue.LINGUA != "it":
+        return f"{testo}%"
     art = _forma_articolo(testo)
     return {"il": f"al {testo}%", "lo": f"allo {testo}%"}.get(art, f"all'{testo}%")
 
@@ -565,6 +569,8 @@ def percentuale_a(n: float) -> str:
 def percentuale_di(n: float) -> str:
     """Forma con preposizione DI: 'del 25%', 'dello 0%', 'dell'80%'."""
     testo = decimale(n)
+    if lingue.LINGUA != "it":
+        return f"{testo}%"
     art = _forma_articolo(testo)
     return {"il": f"del {testo}%", "lo": f"dello {testo}%"}.get(art, f"dell'{testo}%")
 
@@ -3169,6 +3175,9 @@ UNITA_SL = {
     "Sm³/anno": "Sm³/leto", "mezzi/giorno": "vozil/dan",
     "mezzi/anno": "vozil/leto", "km/anno": "km/leto",
     "% di ore": "% ur", "mln Euro": "mio EUR",
+    # La valuta: nel documento italiano e' "Euro", in quello sloveno il codice
+    # EUR. Lo spazio nella chiave evita di toccare "Euro/kg".
+    "Euro ": "EUR ", "Euro/kg": "EUR/kg", "Euro/kWh": "EUR/kWh",
 }
 
 # Unita' che compaiono dopo il numero come parola intera: si traducono solo
@@ -3339,7 +3348,7 @@ def sintesi_esecutiva(riga, livello, profilo, punteggi) -> str:
     dom = sum(valori) if valori else None
     prod = numero(riga.get("T26_PRODUZIONE_H2_TON_ANNO"))
 
-    out = ["# In sintesi", ""]
+    out = [tr("# In sintesi"), ""]
     if comune:
         out.append(tr("**Comune di {a0}** · livello di maturità {a1}").format(a0=comune, a1=livello)
                    + (f" · {tr('profilo strategico')} {profilo}" if profilo else ""))
@@ -3356,14 +3365,14 @@ def sintesi_esecutiva(riga, livello, profilo, punteggi) -> str:
     if prod:
         righe.append(riga_tab("Produzione locale ipotizzata", f"{circa(prod)} t/anno"))
     if dom and prod:
-        righe.append(f"| Copertura del fabbisogno | "
-                     f"{circa(prod / dom * 100)}% |")
+        righe.append(riga_tab("Copertura del fabbisogno",
+                              f"{circa(prod / dom * 100)}%"))
     sup = sum(numero(riga.get(c)) or 0 for c in
               ("T25_SUP_BROWNFIELD_MQ", "T25_SUP_INCOLTE_MQ", "T25_SUP_SAU_MQ",
                "T25_SUP_SERVITU_MQ"))
     if sup:
-        righe.append(f"| Superfici a terra disponibili | "
-                     f"{decimale(sup / 10000)} ha |")
+        righe.append(riga_tab("Superfici a terra disponibili",
+                              f"{decimale(sup / 10000)} ha"))
     cap_rete = numero(riga.get("T25_CAPACITA_RESIDUA_MW"))
     if cap_rete:
         righe.append(riga_tab("Capacità residua di rete", f"{decimale(cap_rete)} MW"))
@@ -3376,7 +3385,7 @@ def sintesi_esecutiva(riga, livello, profilo, punteggi) -> str:
         righe.append(tr("| **Di cui a carico del bilancio comunale** | **Euro {a0}** |").format(a0=formatta_numero(quota)))
 
     if righe:
-        out += ["## I numeri", "", "| | |", "| --- | --- |"] + righe + [""]
+        out += [tr("## I numeri"), "", "| | |", "| --- | --- |"] + righe + [""]
 
     # --------------------------------------------- che cosa comporta per il Comune
     out += [tr("## Che cosa comporta per il Comune"), ""]
@@ -3423,8 +3432,8 @@ SEGNAPOSTO_SANKEY = "<<<SANKEY>>>"
 
 ETICHETTE_SETTORE_SANKEY = {
     "edifici": tr("edifici comunali"), "ip": tr("illuminazione pubblica"),
-    "residenziale": "residenziale", "terziario": "terziario",
-    "industria": "industria", "agricoltura": "agricoltura",
+    "residenziale": tr("residenziale"), "terziario": tr("terziario"),
+    "industria": tr("industria"), "agricoltura": tr("agricoltura"),
     "trasporto": tr("trasporto privato e commerciale"),
     "parco_auto": tr("parco auto comunale"), "trasporto_pubblico": tr("trasporto pubblico"),
 }
@@ -3518,13 +3527,14 @@ def sezione_stato_energetico(riga, bilancio=None) -> str:
         unita = misure.get("unita", "MWh")
         out += [tr("## Il bilancio energetico"), "", SEGNAPOSTO_SANKEY, "",
                 tr("| Il bilancio in quattro numeri | |"), "| --- | --- |",
-                f"| Consumo finale totale | {circa(misure['consumo_finale'])} "
-                f"{unita}/anno |",
-                f"| di cui elettrico | {circa(misure['elettrico'])} {unita}/anno |",
-                f"| Autoproduzione locale | {circa(misure['autoprodotto'])} "
-                f"{unita}/anno |",
+                riga_tab("Consumo finale totale",
+                         f"{circa(misure['consumo_finale'])} {unita}/anno"),
+                riga_tab("di cui elettrico",
+                         f"{circa(misure['elettrico'])} {unita}/anno"),
+                riga_tab("Autoproduzione locale",
+                         f"{circa(misure['autoprodotto'])} {unita}/anno"),
                 tr("| Energia primaria per la quota prelevata dalla rete | {a0} {a1}/anno |").format(a0=circa(misure['primaria']), a1=unita), "",
-                tr("> Il diagramma è costruito con il mix elettrico nazionale {a0} e un fattore di energia primaria pari a {a1}. I consumi sono quelli dichiarati dal Comune.").format(a0='italiano' if misure.get('paese') == 'IT' else 'sloveno', a1=decimale(misure.get('pef', 0), 2)), ""]
+                tr("> Il diagramma è costruito con il mix elettrico nazionale {a0} e un fattore di energia primaria pari a {a1}. I consumi sono quelli dichiarati dal Comune.").format(a0=tr('italiano') if misure.get('paese') == 'IT' else tr('sloveno'), a1=decimale(misure.get('pef', 0), 2)), ""]
         letture = _lettura_bilancio(misure)
         if letture:
             out += [tr("### Che cosa dice"), ""]
