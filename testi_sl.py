@@ -1589,4 +1589,110 @@ TESTI = {
         "Sončna energija občine {a0}",
     "**L'autoproduzione locale copre {a0} dei consumi elettrici.** È il punto di partenza per capire quanta rinnovabile nuova serve: per l'idrogeno, in più, la RED III riconosce solo gli impianti nuovi, quindi questa quota non entra nel conto.":
         "**Lastna lokalna proizvodnja pokrije {a0} porabe elektrike.** To je izhodišče za oceno, koliko novih obnovljivih virov je potrebnih: pri vodiku direktiva RED III priznava le nove naprave, zato ta delež v izračun ne šteje.",
+    "Il depuratore può ospitare la produzione di idrogeno invece di consumarlo, per una ragione che nessun altro impianto comunale offre. L'elettrolisi genera otto chilogrammi di ossigeno puro per ogni chilogrammo di idrogeno, e l'ossigeno è il reagente che le vasche a fanghi attivi consumano: oggi lo si ottiene comprimendo aria, operazione che rappresenta la voce di consumo elettrico più alta dell'intero impianto, spesso oltre la metà del totale. Sostituire l'aria con ossigeno puro migliora inoltre la resa del processo biologico, perché aumenta la concentrazione disponibile ai batteri.\n"
+    "\n"
+    "La seconda sinergia è l'acqua. L'elettrolisi richiede acqua demineralizzata in quantità modeste — circa undici litri per chilogrammo di idrogeno — mentre un depuratore ne tratta ogni giorno migliaia di metri cubi e dispone già di prelievo, pompaggio e competenze per gestirli. Il prelievo dell'elettrolizzatore resta nell'ordine di un millesimo della portata trattata: una risorsa di fatto illimitata e senza costo aggiuntivo.\n"
+    "\n"
+    "La terza è il calore. Lo stack dissipa in calore circa un terzo dell'energia assorbita, disponibile a 55-60 °C: è la temperatura giusta per mantenere i digestori anaerobici in regime mesofilo, intorno ai 37 gradi. Recuperarlo evita di bruciare parte del biogas autoprodotto per riscaldare i fanghi, lasciandolo interamente disponibile per la trasformazione in biometano — che a sua volta può diventare idrogeno a basse emissioni senza passare dall'elettrolisi.\n"
+    "\n"
+    "Infine il profilo di carico. Un depuratore assorbe energia in modo pressoché costante tutto l'anno, senza le punte tipiche di altre utenze: accoppiato a un elettrolizzatore diventa un punto di flessibilità per la rete locale, capace di assorbire i surplus di produzione rinnovabile nei momenti in cui verrebbero altrimenti dispersi.":
+        "Čistilna naprava lahko gosti proizvodnjo vodika, namesto da bi ga porabljala, in to iz razloga, ki ga nobena druga občinska naprava ne ponuja. Elektroliza da osem kilogramov čistega kisika na vsak kilogram vodika, kisik pa je prav reagent, ki ga porabljajo bazeni z aktivnim blatom: danes ga pridobivajo s stiskanjem zraka, kar je postavka z največjo porabo elektrike v celotni napravi, pogosto več kot polovica vse porabe. Zamenjava zraka s čistim kisikom poleg tega izboljša izkoristek biološkega procesa, saj poveča koncentracijo, ki je na voljo bakterijam.\n"
+        "\n"
+        "Druga sinergija je voda. Elektroliza terja demineralizirano vodo v skromnih količinah — približno enajst litrov na kilogram vodika — čistilna naprava pa jih vsak dan obdela na tisoče kubičnih metrov in že razpolaga z zajemom, črpanjem in znanjem za njihovo upravljanje. Odvzem elektrolizerja ostaja v velikostnem redu tisočinke obdelanega pretoka: vir, ki je tako rekoč neomejen in brez dodatnega stroška.\n"
+        "\n"
+        "Tretja je toplota. Sklad razprši v toploto približno tretjino prejete energije, in to pri 55-60 °C: to je prava temperatura za vzdrževanje anaerobnih gniliščnih reaktorjev v mezofilnem območju, okrog 37 stopinj. Njena izraba prepreči sežiganje dela lastnega bioplina za ogrevanje blata in ga v celoti pusti na voljo za pretvorbo v biometan — ta pa lahko postane nizkoogljični vodik, ne da bi šel skozi elektrolizo.\n"
+        "\n"
+        "Nazadnje profil obremenitve. Čistilna naprava prevzema energijo skoraj enakomerno skozi vse leto, brez konic, značilnih za druge odjemalce: povezana z elektrolizerjem postane točka prožnosti za lokalno omrežje, sposobna prevzeti presežke proizvodnje iz obnovljivih virov v trenutkih, ko bi se sicer razpršili.",
+    "Governance e pianificazione":
+        "Upravljanje in načrtovanje",
+    "## Verifica intermedia di fattibilità ({a0})":
+        "## Vmesno preverjanje izvedljivosti ({a0})",
+    "Progettazione":
+        "Načrtovanje",
+    "Affidamento":
+        "Oddaja naročila",
+    "Realizzazione":
+        "Izvedba",
+    "# Monitoraggio e revisione":
+        "# Spremljanje in revizija",
+    "non rilevato":
+        "ni ugotovljeno",
+    "{a0} MW di capacità residua":
+        "{a0} MW preostale zmogljivosti",
+    "Fotovoltaico a terra":
+        "Sončna elektrarna na tleh",
+    "Flotte e mobilità":
+        "Vozni parki in mobilnost",
+    "volte":
+        "krat",
+    "di cui fonti programmabili":
+        "od tega vodljivi viri",
+    "La simulazione è stata condotta in modalità {a0}.":
+        "Simulacija je bila izvedena v načinu {a0}.",
+    "Impostazione":
+        "Umestitev",
+    "Conoscenza":
+        "Spoznavanje",
+    "Pianificazione":
+        "Načrtovanje v aktih",
+    "Prefattibilità":
+        "Predizvedljivost",
+    "Selezione":
+        "Izbira",
+    "Fattibilità":
+        "Izvedljivost",
+    "Finanziamento":
+        "Financiranje",
+    "Processi industriali (Tool 2.1)":
+        "Industrijski procesi (orodje 2.1)",
+    "Mobilità e flotte (Tool 2.2)":
+        "Vozni parki in mobilnost (orodje 2.2)",
+    "**Totale**":
+        "**Skupaj**",
+    "| ID | Azione | Entro | Impegno | Chi | Delegabile |":
+        "| ID | Ukrep | Do | Obremenitev | Kdo | Mogoče oddati |",
+    "| Orizzonte | Fase | Traguardo |":
+        "| Obdobje | Faza | Cilj |",
+    "Distribuzione":
+        "Distribucija",
+    "Stazione di rifornimento da {a0} kg/giorno":
+        "Polnilna postaja z zmogljivostjo {a0} kg/dan",
+    ", riferita all'orizzonte {a0}":
+        ", z obzorjem {a0}",
+    "Stoccaggio":
+        "Skladiščenje",
+    "Il dimensionamento è riferito all'orizzonte {a0}":
+        "Dimenzioniranje se nanaša na obzorje {a0}",
+    "| Questionario {a0} | |":
+        "| Vprašalnik {a0} | |",
+    "- **Questionario {a0}** \u2014 {a1}":
+        "- **Vpra\u0161alnik {a0}** \u2014 {a1}",
+    "Transito e logistica":
+        "Tranzit in logistika",
+    "Calce e gesso":
+        "Apno in mavec",
+    "Da classificare":
+        "Za uvrstitev",
+    "Marginale":
+        "Obrobno",
+    "Fonderie":
+        "Livarne",
+    "Farmaceutica":
+        "Farmacevtska industrija",
+    "Ceramica e porcellana":
+        "Keramika in porcelan",
+    "Cemento":
+        "Cement",
+    "Pasta-carta e cartiere":
+        "Celuloza in papirnice",
+    "assemblaggio e lavorazioni a freddo":
+        "sestavljanje in hladna obdelava",
+    "Magazzinaggio e logistica":
+        "Skladiščenje in logistika",
+    "Studi, diagnosi e progettazione":
+        "Študije, pregledi in načrtovanje",
+    "Percorso B - Offerta e produzione":
+        "Pot B - Ponudba in proizvodnja",
+    "Percorso C - Transito e rifornimento":
+        "Pot C - Tranzit in polnjenje",
 }

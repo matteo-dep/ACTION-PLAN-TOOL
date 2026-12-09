@@ -166,7 +166,7 @@ PERCORSI = [
     },
     {
         "codice": "B",
-        "titolo": "Percorso B - Offerta e produzione",
+        "titolo": tr("Percorso B - Offerta e produzione"),
         "blocchi": [
             (tr("Altri parametri di produzione"), [
                 "T26_ZONA", "T26_TARGET_H2_TON", "T26_CO2_EVITATA_TON_ANNO",
@@ -175,7 +175,7 @@ PERCORSI = [
     },
     {
         "codice": "C",
-        "titolo": "Percorso C - Transito e rifornimento",
+        "titolo": tr("Percorso C - Transito e rifornimento"),
         "blocchi": [
         ],
     },
@@ -311,10 +311,10 @@ ETICHETTE = {
     "T26_MODALITA": tr("Modalità di simulazione"),
     "T26_ZONA": tr("Zona di riferimento"),
     "T26_TARGET_H2_TON": tr("Obiettivo di produzione"),
-    "T26_PV_TERRA_MW": "Fotovoltaico a terra",
+    "T26_PV_TERRA_MW": tr("Fotovoltaico a terra"),
     "T26_PV_TETTI_MW": tr("Fotovoltaico su coperture"),
     "T26_PV_CAPANNONI_MW": tr("Fotovoltaico su capannoni"),
-    "T26_EOLICO_MW": "Eolico",
+    "T26_EOLICO_MW": tr("Eolico"),
     "T26_TAGLIA_FER_INSTALLATA_MW": tr("Potenza rinnovabile complessiva"),
     "T26_TAGLIA_ELETTROLIZZATORE_MW": tr("Taglia dell'elettrolizzatore"),
     "T26_CAPACITA_BESS_MWH": tr("Accumulo elettrochimico"),
@@ -1207,7 +1207,8 @@ def sezione_flotte(riga) -> str:
                 riga_tab("Elettrificazione diretta della flotta", f"{formatta_numero(elettrico)} MWh/anno"),
                 riga_tab("Produzione dell'idrogeno equivalente", f"{formatta_numero(elettrolisi)} MWh/anno")]
         if rapporto:
-            out.append(riga_tab("Rapporto fra le due", f"{decimale(rapporto)} volte"))
+            out.append(riga_tab("Rapporto fra le due",
+                                f"{decimale(rapporto)} {tr('volte')}"))
         out.append("")
         if rapporto and rapporto > 1.2:
             extra_mwh = elettrolisi - elettrico
@@ -1444,7 +1445,8 @@ def sezione_aree(riga) -> str:
                 continue
             out.append(f"| {nome} | {formatta_numero(mq / 10000)} ha | "
                        f"{decimale(mq / totale_mq * 100)}% |")
-        out.append(f"| **Totale** | **{formatta_numero(totale_mq / 10000)} ha** | |")
+        out.append(riga_tab("**Totale**",
+                            f"**{formatta_numero(totale_mq / 10000)} ha** |"))
         out.append("")
 
         # la leva vera: cosa il Comune controlla davvero
@@ -1466,7 +1468,8 @@ def sezione_aree(riga) -> str:
         if fer is not None:
             righe.append(riga_tab("Rinnovabili già installate", f"{formatta_numero(fer)} MW"))
         if programmabili:
-            righe.append(f"| di cui fonti programmabili | {formatta_numero(programmabili)} MW |")
+            righe.append(riga_tab("di cui fonti programmabili",
+                                  f"{formatta_numero(programmabili)} MW"))
         if cap_rete is not None:
             righe.append(riga_tab("Capacità residua di rete", f"{decimale(cap_rete)} MW"))
         if distanza is not None:
@@ -1539,17 +1542,17 @@ def sezione_produzione(riga) -> str:
                              TESTO_PRODUZIONE_PREDEFINITO), ""]
 
     if not is_vuoto(modalita):
-        out.append("La simulazione è stata condotta in modalità "
-                   f"**{str(modalita).strip()}**.")
+        out.append(tr("La simulazione è stata condotta in modalità {a0}.")
+                   .format(a0=f"**{str(modalita).strip()}**"))
         out.append("")
 
     # --- configurazione
     righe = []
     for etichetta, valore_, unita in (
-            ("Fotovoltaico a terra", numero(riga.get("T26_PV_TERRA_MW")), "MW"),
+            (tr("Fotovoltaico a terra"), numero(riga.get("T26_PV_TERRA_MW")), "MW"),
             (tr("Fotovoltaico su coperture"), numero(riga.get("T26_PV_TETTI_MW")), "MW"),
             (tr("Fotovoltaico su capannoni"), numero(riga.get("T26_PV_CAPANNONI_MW")), "MW"),
-            ("Eolico", numero(riga.get("T26_EOLICO_MW")), "MW"),
+            (tr("Eolico"), numero(riga.get("T26_EOLICO_MW")), "MW"),
             (tr("Potenza rinnovabile complessiva"), taglia_fer, "MW"),
             ("Elettrolizzatore", taglia_ely, "MW"),
             (tr("Accumulo elettrochimico"), bess, "MWh")):
@@ -1603,7 +1606,8 @@ def sezione_produzione(riga) -> str:
             righe.append(riga_tab("Investimento complessivo", f"{formatta_numero(capex)} milioni di Euro"))
         connessioni = numero(riga.get("T26_CAPEX_CONNESSIONI_EURO"))
         if connessioni:
-            righe.append(f"| di cui connessioni elettriche | Euro {formatta_numero(connessioni)} |")
+            righe.append(riga_tab("di cui connessioni elettriche",
+                                  f"Euro {formatta_numero(connessioni)}"))
         if lcoh is not None:
             righe.append(riga_tab("Costo livellato dell'idrogeno", f"Euro {formatta_numero(lcoh)}/kg"))
         if payback is not None:
@@ -1795,7 +1799,7 @@ ETICHETTE_SCORE = {
     "T27_SCORE_C1": tr("Flussi di traffico"),
     "T27_SCORE_C2": tr("Infrastrutture di supporto"),
     "T27_SCORE_C3": tr("Contesto territoriale"),
-    "T27_SCORE_GOV": "Governance e pianificazione",
+    "T27_SCORE_GOV": tr("Governance e pianificazione"),
 }
 
 
@@ -1936,8 +1940,8 @@ def sezione_hrs(riga) -> str:
     if not is_vuoto(orizzonte) and str(orizzonte).strip().lower() != "attuale":
         testo_quota = (tr(", con una quota di veicoli a celle a combustibile del {a0}% sul circolante pesante").format(a0=decimale(quota_fcev))
                        if quota_fcev else "")
-        out.append(f"Il dimensionamento è riferito all'orizzonte **{anno(orizzonte)}**"
-                   + testo_quota + ".")
+        out.append(tr("Il dimensionamento è riferito all'orizzonte {a0}")
+                   .format(a0=f"**{anno(orizzonte)}**") + testo_quota + ".")
         out.append("")
 
     # --- configurazione
@@ -2125,10 +2129,11 @@ def bilancio_domanda(riga, ind, flotta, dom) -> str:
         out.append(tr("Il valore somma due domande di natura diversa, che non si sovrappongono. La **domanda di processo** riguarda l'idrogeno impiegato dentro il ciclo produttivo delle imprese, come materia prima o come combustibile per il calore ad alta temperatura: non comprende i mezzi di quelle stesse aziende. La **domanda di mobilità** riguarda i veicoli, pubblici e privati, censiti separatamente."))
         out.append("")
         out += [tr("| Componente | Fabbisogno | Quota |"), "| --- | --- | --- |",
-                f"| Processi industriali (Tool 2.1) | {circa(ind)} t/anno | "
-                f"{decimale(quota_ind)}% |",
-                f"| Mobilità e flotte (Tool 2.2) | {circa(flotta)} t/anno | "
-                f"{decimale(100 - quota_ind)}% |", ""]
+                riga_tab("Processi industriali (Tool 2.1)",
+                         f"{circa(ind)} t/anno | {decimale(quota_ind)}%"),
+                riga_tab("Mobilità e flotte (Tool 2.2)",
+                         f"{circa(flotta)} t/anno | {decimale(100 - quota_ind)}%"),
+                ""]
 
         if quota_ind >= 70:
             out.append(tr("La domanda è **trainata dall'industria**: il progetto va costruito attorno agli utilizzatori privati, con il Comune nel ruolo di facilitatore autorizzativo e garante del percorso partecipativo più che di investitore diretto."))
@@ -2290,7 +2295,7 @@ def _stato_infrastrutture(riga):
     cap = numero(riga.get("T25_CAPACITA_RESIDUA_MW"))
     dist = numero(riga.get("T25_DISTANZA_CABINA_PRIMARIA_KM"))
     if cap is not None:
-        testo = f"{formatta_numero(cap)} MW di capacità residua"
+        testo = tr("{a0} MW di capacità residua").format(a0=formatta_numero(cap))
         if dist is not None:
             testo += f", a {formatta_numero(dist)} km dalla cabina primaria"
         stato = "presente" if cap >= 1 else "lacuna"
@@ -2410,38 +2415,38 @@ def _sezione_cronoprogramma(riga, livello, profilo) -> str:
 
     fasi = {
         "L1": [
-            ("0-6 mesi", "Impostazione",
+            ("0-6 mesi", tr("Impostazione"),
              tr("Nomina del referente interno per la transizione energetica e richiesta formale al distributore della capacità residua di rete.")),
-            ("6-12 mesi", "Conoscenza",
+            ("6-12 mesi", tr("Conoscenza"),
              tr("Completamento del bilancio energetico comunale e del catasto delle flotte, con le percorrenze reali dei mezzi.")),
-            ("12-24 mesi", "Pianificazione",
+            ("12-24 mesi", tr("Pianificazione"),
              tr("Inserimento dell'idrogeno negli strumenti di pianificazione energetica e individuazione preliminare delle aree idonee.")),
-            ("24-36 mesi", "Prefattibilità",
+            ("24-36 mesi", tr("Prefattibilità"),
              tr("Studio di prefattibilità sul primo caso d'uso e verifica dell'interesse degli utilizzatori individuati.")),
         ],
         "L2": [
-            ("0-6 mesi", "Selezione",
+            ("0-6 mesi", tr("Selezione"),
              tr("Scelta del caso d'uso prioritario e definizione del perimetro tecnico, con verifica della capacità di rete disponibile.")),
-            ("6-12 mesi", "Fattibilità",
+            ("6-12 mesi", tr("Fattibilità"),
              tr("Studio di fattibilità tecnico-economica con analisi degli investimenti e dei costi di esercizio, e prima manifestazione di interesse degli utilizzatori.")),
-            ("12-24 mesi", "Autorizzazioni",
+            ("12-24 mesi", tr("Autorizzazioni"),
              tr("Individuazione dell'area, variante urbanistica se necessaria e avvio "
              "dell'iter autorizzativo.")),
-            ("24-36 mesi", "Finanziamento",
+            ("24-36 mesi", tr("Finanziamento"),
              tr("Candidatura a bandi regionali, nazionali o europei, con i contratti di acquisto preliminari come allegato.")),
         ],
         "L3": [
             ("0-6 mesi", "Governance",
              tr("Definizione del modello di business, della forma societaria e degli impegni reciproci fra i soggetti coinvolti.")),
-            ("6-12 mesi", "Progettazione",
+            ("6-12 mesi", tr("Progettazione"),
              tr("Progettazione definitiva, chiusura del piano finanziario e sottoscrizione dei contratti di acquisto pluriennali.")),
-            ("12-24 mesi", "Affidamento",
+            ("12-24 mesi", tr("Affidamento"),
              tr("Gara e affidamento, anche in forma aggregata con i Comuni limitrofi.")),
-            ("24-36 mesi", "Realizzazione",
+            ("24-36 mesi", tr("Realizzazione"),
              tr("Costruzione, messa in esercizio e avvio del monitoraggio delle prestazioni.")),
         ],
     }
-    out += ["| Orizzonte | Fase | Traguardo |", "| --- | --- | --- |"]
+    out += [tr("| Orizzonte | Fase | Traguardo |"), "| --- | --- | --- |"]
     for orizzonte, fase, azione in fasi.get(livello, fasi["L1"]):
         out.append(f"| {orizzonte} | {fase} | {azione} |")
     out.append("")
@@ -2450,24 +2455,24 @@ def _sezione_cronoprogramma(riga, livello, profilo) -> str:
     segmenti = []
     prod = numero(riga.get("T26_PRODUZIONE_H2_TON_ANNO"))
     if prod and "B" in (profilo or ""):
-        segmenti.append(("Approvvigionamento",
+        segmenti.append((tr("Approvvigionamento"),
                          tr("Realizzazione dell'impianto di produzione da {a0} t/anno. È il segmento con i tempi autorizzativi più lunghi e va avviato per primo, anche se entrerà in esercizio per ultimo.").format(a0=circa(prod))))
     elif "A" in (profilo or "") or "C" in (profilo or ""):
-        segmenti.append(("Approvvigionamento",
+        segmenti.append((tr("Approvvigionamento"),
                          tr("In assenza di produzione locale, l'idrogeno va acquistato da fornitori esterni. Il primo passo è una manifestazione di interesse sul mercato, per conoscere prezzi e condizioni reali invece di stimarli.")))
 
     hrs = numero(riga.get("T28_CAPACITA_KG_GIORNO"))
     if hrs:
-        segmenti.append(("Distribuzione",
-                         f"Stazione di rifornimento da {formatta_numero(hrs)} kg/giorno"
-                         + (f", riferita all'orizzonte {anno(orizzonte_hrs)}"
+        segmenti.append((tr("Distribuzione"),
+                         tr("Stazione di rifornimento da {a0} kg/giorno").format(a0=formatta_numero(hrs))
+                         + (tr(", riferita all'orizzonte {a0}").format(a0=anno(orizzonte_hrs))
                             if not is_vuoto(orizzonte_hrs)
                             and str(orizzonte_hrs).strip().lower() != "attuale" else "")
                          + tr(". Va realizzata prima dei mezzi che deve servire: un veicolo senza rifornimento resta fermo, una stazione senza veicoli resta sottoutilizzata ma funziona.")))
 
     stocc = numero(riga.get("T28_AREA_MINIMA_MQ"))
     if stocc:
-        segmenti.append(("Stoccaggio",
+        segmenti.append((tr("Stoccaggio"),
                          tr("Lo stoccaggio è parte della stazione e ne determina l'ingombro: il lotto deve misurare almeno {a0} m². L'individuazione dell'area è il primo atto di competenza esclusivamente comunale dell'intera filiera.").format(a0=formatta_numero(stocc))))
 
     if avvio_flotta and completa_flotta:
@@ -2533,7 +2538,7 @@ def _sezione_impegno_comune(riga, livello, profilo) -> str:
 
     out = ["", tr("#### Le azioni di competenza comunale, con tempi e carico di lavoro"), "",
            tr("Il quadro finanziario indica chi paga le opere. Questa tabella indica l'altra risorsa che il piano consuma, e che non compare da nessuna parte: le ore del personale comunale. Le stime sono prudenziali e riferite al **primo anno**. Il codice di ciascuna azione torna nel capitolo sul monitoraggio."), "",
-           "| ID | Azione | Entro | Impegno | Chi | Delegabile |",
+           tr("| ID | Azione | Entro | Impegno | Chi | Delegabile |"),
            "| --- | --- | --- | --- | --- | --- |"]
     for i, (nome, quando, mezze, chi, deleg) in enumerate(voci, 1):
         out.append(f"| A{i} | {nome} | {quando} | {giornate(mezze)} | {chi} | {deleg} |")
@@ -2766,10 +2771,10 @@ ORDINE_AMBITI = ["studi", "edifici", "rinnovabili", "flotte", "produzione",
                  "rifornimento"]
 
 NOMI_AMBITO = {
-    "studi": "Studi, diagnosi e progettazione",
+    "studi": tr("Studi, diagnosi e progettazione"),
     "edifici": tr("Edifici pubblici ed efficienza"),
     "rinnovabili": tr("Rinnovabili e comunità energetiche"),
-    "flotte": "Flotte e mobilità",
+    "flotte": tr("Flotte e mobilità"),
     "produzione": tr("Produzione di idrogeno"),
     "rifornimento": tr("Stazione di rifornimento"),
 }
@@ -3043,7 +3048,8 @@ def _sezione_sostenibilita(riga) -> str:
         out += [tr("| Componente | Importo |"), "| --- | --- |"]
         out += [f"| {n} | Euro {formatta_numero(v)} |" for n, v in voci_capex]
         if len(voci_capex) > 1:
-            out.append(f"| **Totale** | **Euro {formatta_numero(totale)}** |")
+            out.append(riga_tab("**Totale**",
+                                f"**Euro {formatta_numero(totale)}**"))
         out.append("")
         nota = (tr("Gli importi non sono tutti a carico dell'amministrazione: la produzione e la stazione sono investimenti che nella maggior parte dei casi vengono realizzati da operatori privati o da società miste, con il Comune che conferisce aree, autorizzazioni e domanda garantita."))
         # La frase sul differenziale di flotta compariva anche dove il 2.2 non era
@@ -3091,7 +3097,8 @@ def _sezione_sostenibilita(riga) -> str:
         out += [tr("| Intervento | Emissioni evitate |"), "| --- | --- |"]
         out += [f"| {n} | {circa(v)} tCO2/anno |" for n, v in co2_voci]
         if len(co2_voci) > 1:
-            out.append(f"| **Totale** | **{circa(totale_co2)} tCO2/anno** |")
+            out.append(riga_tab("**Totale**",
+                                f"**{circa(totale_co2)} tCO2/anno**"))
         out.append("")
 
         # costo della tonnellata evitata: il metro con cui si confrontano le misure
@@ -3412,7 +3419,8 @@ def sintesi_esecutiva(riga, livello, profilo, punteggi) -> str:
     if mancanti:
         out += [tr("## Che cosa questo piano non sa ancora"), "",
                 tr("Le analisi che seguono si fermano dove si fermano i dati. Non risultano compilati:"), ""]
-        out += [f"- **Questionario {c}** — {n}" for c, n in mancanti]
+        out += [tr("- **Questionario {a0}** — {a1}").format(a0=c, a1=n)
+                for c, n in mancanti]
         out += ["", tr("Non è una lacuna del metodo: è l'elenco delle verifiche che trasformerebbero questo inquadramento in un documento su cui si può deliberare."), ""]
 
     out.append(tr("> I capitoli successivi espongono, nell'ordine: lo stato dell'arte energetico del territorio, gli obiettivi al 2035, i risultati tecnici per ciascun percorso, il piano operativo con cronoprogramma e quadro finanziario, le modalità di coinvolgimento del tessuto produttivo e il sistema di monitoraggio. La scheda tecnica dei dati rilevati e l'esito della valutazione di maturità sono riportati in allegato."))
@@ -3687,7 +3695,7 @@ def sezione_monitoraggio(riga) -> str:
         voci.append((tr("Disponibilità della stazione di rifornimento"), "% di ore",
                      tr("Registro del gestore"), tr("Mensile"), tr("Gestore della stazione")))
 
-    out = ["# Monitoraggio e revisione", "",
+    out = [tr("# Monitoraggio e revisione"), "",
            tr("Il piano è concepito per essere aggiornato periodicamente. Gli indicatori riportati di seguito corrispondono a quelli del capitolo sulla visione, integrati da quelli che si rendono disponibili soltanto a progetto avviato. Per ciascuno sono indicate la fonte del dato e la frequenza di rilevazione."), "",
            tr("| Indicatore | Unità | Fonte | Frequenza | Soggetto responsabile |"),
            "| --- | --- | --- | --- | --- |"]
@@ -3783,7 +3791,7 @@ def sezione_visione(riga, livello, profilo) -> str:
             "| | Indicatore | Oggi | 2030 | 2035 |",
             "| --- | --- | --- | --- | --- |"]
     for codice, indicatore, valore in _indicatori_visione(riga):
-        out.append(f"| {codice} | {indicatore} | {valore or 'non rilevato'} "
+        out.append(f"| {codice} | {indicatore} | {valore or tr('non rilevato')} "
                    f"| {tr('da confermare')} | {tr('da confermare')} |")
     out.append("")
 
@@ -3809,7 +3817,7 @@ def _punto_di_decisione(riga, profilo) -> list:
     cap = numero(riga.get("T25_CAPACITA_RESIDUA_MW"))
     lcoh = numero(riga.get("T26_LCOH_EURO_KG"))
 
-    out = [f"## Verifica intermedia di fattibilità ({ANNO_DECISIONE})", "",
+    out = [tr("## Verifica intermedia di fattibilità ({a0})").format(a0=ANNO_DECISIONE), "",
            tr("Il piano prevede una verifica intermedia da svolgersi entro il {a0}, al termine della quale l'Amministrazione determina se proseguire nel percorso sull'idrogeno o destinare le risorse all'elettrificazione diretta. L'anno non è scelto in via convenzionale: è l'ultimo esercizio utile perché un impianto deliberato possa entrare in esercizio entro il 2030. Le condizioni oggetto di verifica sono quattro e vengono fissate in questa sede, prima dell'avvio delle attività.").format(a0=ANNO_DECISIONE), "",
            tr("| Condizione | Modalità di verifica | Stato alla data del piano |"),
            "| --- | --- | --- |"]
@@ -3858,7 +3866,7 @@ SCHEDA_TECNICA = [
         ("T21_N_AZIENDE_IDONEE", tr("Aziende idonee individuate"), "intero", ""),
         ("T21_FABBISOGNO_H2_TON_ANNO", tr("Fabbisogno di idrogeno del comparto"), "circa", "t/anno"),
     ]),
-    ("Flotte e mobilità", "2.2", [
+    (tr("Flotte e mobilità"), "2.2", [
         ("T22_N_VEICOLI_ANALIZZATI", tr("Veicoli analizzati"), "intero", ""),
         ("T22_ESITO_PREVALENTE", tr("Esito prevalente dell'analisi"), "testo", ""),
         ("T22_FABBISOGNO_H2_TON_ANNO", tr("Fabbisogno di idrogeno della flotta"), "circa", "t/anno"),
@@ -3885,7 +3893,7 @@ SCHEDA_TECNICA = [
         ("T26_CAPEX_TOTALE_MLN", tr("Investimento complessivo"), "circa", tr("milioni di euro")),
         ("T26_CO2_EVITATA_TON_ANNO", tr("CO2 evitata"), "circa", "t/anno"),
     ]),
-    ("Transito e logistica", "2.7", [
+    (tr("Transito e logistica"), "2.7", [
         ("T27_TGM_CAMION", tr("Traffico giornaliero medio di mezzi pesanti"), "intero", "mezzi/giorno"),
         ("T27_DISTANZA_SNAM_KM", tr("Distanza dalla rete di trasporto gas"), "decimale", "km"),
         ("T27_FLAG_AFIR_GAP", tr("Colma un vuoto della rete AFIR"), "flag", ""),
@@ -3989,7 +3997,9 @@ def scheda_tecnica(riga, livello, profilo, punteggi) -> str:
                 righe.append(f"| {etichetta} | {valore} |")
         if righe:
             out += [f"## {titolo}", "",
-                    f"| Questionario {strumento} | |", "| --- | --- |"] + righe + [""]
+                    tr("| Questionario {a0} | |").format(
+                        a0=str(strumento).replace(" e ", tr(" e "))),
+                    "| --- | --- |"] + righe + [""]
         else:
             non_rilevati.append(f"{titolo} (questionario {strumento})")
 

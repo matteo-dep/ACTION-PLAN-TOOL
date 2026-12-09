@@ -33,7 +33,7 @@ from lingue import tr
 
 FEEDSTOCK = tr("Feedstock chimico")
 ALTA_TEMP = tr("Calore ad alta temperatura")
-MARGINALE = "Marginale"
+MARGINALE = tr("Marginale")
 ELETTRIFICA = tr("Elettrificazione diretta")
 
 # -----------------------------------------------------------------------------
@@ -128,7 +128,7 @@ ATECO = [
     ("24.4", tr("Metallurgia dei metalli non ferrosi"),
      tr("fusione e affinazione di rame, piombo, zinco e leghe"),
      "700-1.200 °C", ALTA_TEMP, 4.0, 340),
-    ("24.5", "Fonderie",
+    ("24.5", tr("Fonderie"),
      tr("fusione di ghisa, acciaio o leghe leggere in forno"),
      "700-1.500 °C", ALTA_TEMP, 4.0, 300),
 
@@ -152,7 +152,7 @@ ATECO = [
     ("20.5", tr("Altri prodotti chimici"),
      tr("idrogenazione di oli e grassi e sintesi di specialità chimiche"),
      "150-250 °C", MARGINALE, 6.0, 330),
-    ("21.", "Farmaceutica",
+    ("21.", tr("Farmaceutica"),
      tr("idrogenazione catalitica nella sintesi di principi attivi"),
      "100-250 °C", MARGINALE, 4.0, 330),
 
@@ -172,19 +172,19 @@ ATECO = [
     ("23.3", tr("Laterizi e materiali per l'edilizia"),
      tr("essiccazione e cottura di laterizi in forno continuo"),
      "900-1.100 °C", ALTA_TEMP, 3.0, 330),
-    ("23.4", "Ceramica e porcellana",
+    ("23.4", tr("Ceramica e porcellana"),
      tr("cottura di prodotti ceramici e smaltatura"),
      "1.000-1.250 °C", ALTA_TEMP, 3.0, 330),
-    ("23.51", "Cemento",
+    ("23.51", tr("Cemento"),
      tr("calcinazione del clinker in forno rotativo; resta la quota di CO2 di processo, "
      "che l'idrogeno non elimina"),
      "1.400-1.500 °C", ALTA_TEMP, 3.0, 340),
-    ("23.52", "Calce e gesso",
+    ("23.52", tr("Calce e gesso"),
      tr("calcinazione del carbonato di calcio in forno verticale o rotativo"),
      "900-1.100 °C", ALTA_TEMP, 3.0, 340),
 
     # --- Carta, legno, tessile, alimentare
-    ("17.1", "Pasta-carta e cartiere",
+    ("17.1", tr("Pasta-carta e cartiere"),
      tr("produzione di vapore di processo e essiccazione del foglio"),
      "150-250 °C", MARGINALE, 4.0, 340),
     ("17.2", tr("Articoli di carta e cartone"),
@@ -212,7 +212,7 @@ ATECO = [
      tr("lavorazioni meccaniche con fabbisogno termico limitato"),
      "variabile", MARGINALE, 1.5, 250),
     ("28.", tr("Fabbricazione di macchinari"),
-     "assemblaggio e lavorazioni a freddo",
+     tr("assemblaggio e lavorazioni a freddo"),
      "ambiente", ELETTRIFICA, 0.5, 250),
     ("22.", tr("Gomma e materie plastiche"),
      tr("estrusione e stampaggio con riscaldamento elettrico prevalente"),
@@ -222,7 +222,7 @@ ATECO = [
     ("49.4", tr("Trasporto merci su strada"),
      tr("trazione di mezzi pesanti su lunga percorrenza"),
      "n.a.", ALTA_TEMP, 5.0, 300),
-    ("52.", "Magazzinaggio e logistica",
+    ("52.", tr("Magazzinaggio e logistica"),
      tr("movimentazione con carrelli elevatori a ciclo continuo"),
      "n.a.", MARGINALE, 1.5, 300),
     ("35.", tr("Fornitura di energia"),
@@ -276,7 +276,7 @@ def descrizione(codice) -> str:
 def verdetto(codice) -> str:
     trovato = cerca(codice)
     if not trovato:
-        return "Da classificare"
+        return tr("Da classificare")
     return trovato[3]
 
 
